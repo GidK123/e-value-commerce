@@ -1,0 +1,21 @@
+{
+  "name": "e-commerce-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "mobile",
+    "api",
+    "shared"
+  ],
+  "scripts": {
+    "mobile:start": "npm run start --workspace mobile",
+    "mobile:android": "npm run android --workspace mobile",
+    "mobile:ios": "npm run ios --workspace mobile",
+    "mobile:typecheck": "npm run typecheck --workspace mobile",
+    "api:dev": "npm exec --prefix api vercel -- dev --yes --listen 3001 --cwd ..",
+    "api:typecheck": "npm run typecheck --workspace api"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

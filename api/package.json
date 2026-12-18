@@ -1,0 +1,19 @@
+{
+  "name": "@e-commerce/api",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "seed": "tsx scripts/seed.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "@vercel/node": "^5.5.15",
+    "typescript": "~6.0.3",
+    "vercel": "^48.12.0"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.10.0",
+    "tsx": "^4.23.16"
+  }
+}
