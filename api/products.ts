@@ -1,6 +1,26 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { getApps, initializeApp } from 'firebase/app';
+import { collection, getDocs, getFirestore } from 'firebase/firestore';
 
-import { adminDb } from '../lib/firebase-admin.js';
+const apiKey = process.env.EXPO_PUBLIC_FIREBASE_API_KEY;
+const projectId = process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID;
+
+function getProductsDb() {
+  if (!apiKey || !projectId) {
+    throw new Error(
+      'Missing Firebase client configuration. Set EXPO_PUBLIC_FIREBASE_API_KEY and EXPO_PUBLIC_FIREBASE_PROJECT_ID.',
+    );
+  }
+
+  const app =
+    getApps()[0] ??
+    initializeApp({
+      apiKey,
+      projectId,
+    });
+
+  return getFirestore(app);
+}
 
 export default async function handler(
   request: VercelRequest,
@@ -12,11 +32,17 @@ export default async function handler(
   }
 
   try {
-    const snapshot = await adminDb.collection('products').get();
-    const products = snapshot.docs.map((document) => ({
-      id: document.id,
-      ...document.data(),
-    }));
+    const snapshot = await getDocs(
+      collection(getProductsDb(), 'products'),
+    );
+    const products = snapshot.docs.map((document) => {
+      const data = document.data();
+
+      return {
+        id: document.id,
+        ...data,
+      };
+    });
 
     return response.status(200).json(products);
   } catch (error: unknown) {
