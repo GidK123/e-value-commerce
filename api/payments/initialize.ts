@@ -1,14 +1,17 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 
 import type { Address, Product } from '../../shared/types.js';
-import { AuthenticationError, requireFirebaseUser } from '../lib/auth.js';
-import { getCouponDiscount } from '../lib/coupons.js';
-import { adminDb } from '../lib/firebase-admin.js';
-import { isAddress } from '../lib/orders.js';
+import {
+  AuthenticationError,
+  requireFirebaseUser,
+} from '../../lib/auth.js';
+import { getCouponDiscount } from '../../lib/coupons.js';
+import { adminDb } from '../../lib/firebase-admin.js';
+import { isAddress } from '../../lib/orders.js';
 import {
   initializePaystackTransaction,
   PaystackError,
-} from '../lib/paystack.js';
+} from '../../lib/paystack.js';
 
 type CheckoutItemInput = {
   productId: string;

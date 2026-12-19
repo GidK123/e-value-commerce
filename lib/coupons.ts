@@ -1,6 +1,6 @@
 import { Timestamp } from 'firebase-admin/firestore';
 
-import type { Coupon } from '../../shared/types.js';
+import type { Coupon } from '../shared/types.js';
 import { adminDb } from './firebase-admin.js';
 
 type StoredCoupon = Omit<Coupon, 'expiresAt'> & {

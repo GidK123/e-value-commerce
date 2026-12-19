@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 
-import { getCouponDiscount } from '../lib/coupons.js';
+import { getCouponDiscount } from '../../lib/coupons.js';
 
 function isCouponRequest(
   value: unknown,

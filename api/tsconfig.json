@@ -7,6 +7,14 @@
     "esModuleInterop": true,
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
+    "paths": {
+      "@vercel/node": [
+        "./node_modules/@vercel/node"
+      ],
+      "firebase-admin/*": [
+        "./node_modules/firebase-admin/lib/*"
+      ]
+    },
     "types": [
       "node"
     ]

@@ -9,3 +9,5 @@ node_modules/
 Thumbs.db
 .vercel
 .env*.local
+node_modules
+api/node_modules

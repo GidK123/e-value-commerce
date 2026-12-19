@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "seed": "tsx scripts/seed.ts"
+    "seed": "tsx --tsconfig=tsconfig.json ../scripts/seed.ts"
   },
   "devDependencies": {
     "@types/node": "^24.10.1",

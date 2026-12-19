@@ -1,11 +1,14 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 
-import { AuthenticationError, requireFirebaseUser } from '../lib/auth.js';
-import { createOrderFromTransaction } from '../lib/orders.js';
+import {
+  AuthenticationError,
+  requireFirebaseUser,
+} from '../../lib/auth.js';
+import { createOrderFromTransaction } from '../../lib/orders.js';
 import {
   PaystackError,
   verifyPaystackTransaction,
-} from '../lib/paystack.js';
+} from '../../lib/paystack.js';
 
 function isReference(value: unknown): value is { reference: string } {
   return (

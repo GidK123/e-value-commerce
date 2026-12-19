@@ -5,7 +5,7 @@ import type {
   OrderItem,
   Product,
   ProductVariant,
-} from '../../shared/types.js';
+} from '../shared/types.js';
 import { adminDb } from './firebase-admin.js';
 import type { PaystackTransaction } from './paystack.js';
 
