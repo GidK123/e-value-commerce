@@ -12,10 +12,16 @@
     "mobile:android": "npm run android --workspace mobile",
     "mobile:ios": "npm run ios --workspace mobile",
     "mobile:typecheck": "npm run typecheck --workspace mobile",
-    "api:dev": "npm exec --prefix api vercel -- dev --yes --listen 3001 --cwd ..",
+    "dev": "npm run api:dev",
+    "api:dev": "scripts\\dev-api.cmd",
     "api:typecheck": "npm run typecheck --workspace api"
   },
   "engines": {
     "node": ">=20"
+  },
+  "devDependencies": {
+    "expo-router": "~58.1.1",
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
   }
 }
