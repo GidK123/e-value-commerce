@@ -3,11 +3,22 @@ import type { VercelRequest, VercelResponse } from "@vercel/node";
 import admin from "firebase-admin";
 
 if (!admin.apps.length) {
+  let raw = process.env.FIREBASE_PRIVATE_KEY || "";
+  let privateKey = raw.trim();
+  if ((privateKey.startsWith('"') && privateKey.endsWith('"')) || (privateKey.startsWith("'") && privateKey.endsWith("'"))) privateKey = privateKey.slice(1, -1);
+  if (!privateKey.includes("BEGIN PRIVATE KEY")) {
+    try { privateKey = Buffer.from(privateKey, "base64").toString("utf-8"); } catch {}
+  }
+  privateKey = privateKey.replace(/\\\\n/g, "\n").replace(/\\n/g, "\n").trim();
+  if (!privateKey.includes("BEGIN PRIVATE KEY") || !privateKey.includes("END PRIVATE KEY")) {
+    throw new Error("FIREBASE_PRIVATE_KEY malformed: missing BEGIN/END header. Length=" + privateKey.length);
+  }
+
   admin.initializeApp({
     credential: admin.credential.cert({
       projectId: process.env.FIREBASE_PROJECT_ID,
       clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
-      privateKey: process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, "\n"),
+      privateKey,
     }),
   });
 }
