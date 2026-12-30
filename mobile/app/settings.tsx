@@ -56,6 +56,8 @@ function SettingsContent() {
             onPress={() => {
               if (label === 'About this app') {
                 router.push('/about' as Href);
+              } else if (label === 'Your payment methods') {
+                router.push('/payment-methods' as Href);
               }
             }}
             className={`min-h-[56px] ${index === 0 ? 'mt-3' : ''} flex-row items-center justify-between border-b border-[#F2F2F2] bg-white px-4 py-2`}>
