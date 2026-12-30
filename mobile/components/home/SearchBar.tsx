@@ -19,13 +19,13 @@ export function SearchBar({ value, onChangeText }: SearchBarProps) {
         returnKeyType="search"
         autoCapitalize="none"
       />
-      <Pressable className="ml-1 h-8 w-8 items-center justify-center">
+      <Pressable className="ml-1 h-12 w-12 items-center justify-center">
         <Ionicons name="camera-outline" size={20} color="#111827" />
       </Pressable>
       </View>
       <Pressable
         onPress={() => undefined}
-        className="ml-2 h-11 w-11 items-center justify-center rounded-full bg-black">
+        className="ml-2 h-12 w-12 items-center justify-center rounded-full bg-black">
         <Ionicons name="search" size={22} color="white" />
       </Pressable>
     </View>

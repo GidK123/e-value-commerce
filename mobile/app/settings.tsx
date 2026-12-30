@@ -7,13 +7,13 @@ import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { useAuth } from '@/contexts/AuthContext';
 
 function SettingsContent() {
-  const { user } = useAuth();
+  const { user, role } = useAuth();
   const router = useRouter();
 
   return (
     <SafeAreaView edges={['top']} className="flex-1 bg-slate-50">
       <View className="h-14 flex-row items-center border-b border-slate-100 bg-white px-3">
-        <Pressable onPress={() => router.back()} className="h-9 w-9 items-center justify-center">
+        <Pressable onPress={() => router.back()} className="h-12 w-12 items-center justify-center">
           <Ionicons name="chevron-back" size={24} color="#111827" />
         </Pressable>
         <Text className="flex-1 pr-9 text-center text-lg font-black text-slate-900">Settings</Text>
@@ -51,7 +51,14 @@ function SettingsContent() {
           ['Switch accounts', 'people-outline'],
           ['Sign out', 'log-out-outline'],
         ].map(([label, icon], index) => (
-          <Pressable key={label} className={`mt-${index === 0 ? '3' : '0'} flex-row items-center border-b border-[#F2F2F2] bg-white px-4 py-4`}>
+          <Pressable
+            key={label}
+            onPress={() => {
+              if (label === 'About this app' && role === 'admin') {
+                router.push('/admin');
+              }
+            }}
+            className={`min-h-[56px] ${index === 0 ? 'mt-3' : ''} flex-row items-center justify-between border-b border-[#F2F2F2] bg-white px-4 py-2`}>
             <Ionicons name={icon as keyof typeof Ionicons.glyphMap} size={21} color="#334155" />
             <Text className="ml-3 flex-1 font-semibold text-slate-800">{label}</Text>
             {label === 'About this app' && <View className="mr-2 h-2 w-2 rounded-full bg-[#FB7701]" />}

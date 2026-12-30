@@ -92,8 +92,8 @@ export function ProductGrid({
                   });
                   Alert.alert('Added to cart', `${item.title} was added.`);
                 }}
-                className="h-9 w-9 items-center justify-center rounded-full bg-emerald-600">
-                <Ionicons name="add" size={22} color="white" />
+                className="h-12 w-12 items-center justify-center rounded-full border border-[#FB7701] bg-[#FFF1E6]">
+                <Ionicons name="add" size={22} color="#FB7701" />
               </Pressable>
             </View>
             <View className="mt-2 flex-row items-center justify-between">

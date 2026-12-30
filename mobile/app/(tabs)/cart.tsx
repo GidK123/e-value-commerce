@@ -115,10 +115,10 @@ export default function CartScreen() {
   const header = (
     <View className="px-4 pb-3 pt-5">
       <View className="flex-row items-center">
-        <Pressable onPress={() => router.back()} className="mr-2 h-9 w-9 items-center justify-center">
+        <Pressable onPress={() => router.back()} className="mr-2 h-12 w-12 items-center justify-center">
           <Ionicons name="chevron-back" size={24} color="#111827" />
         </Pressable>
-        <Pressable onPress={() => selectAll(!allSelected)} className={`mr-2 h-6 w-6 items-center justify-center rounded-full ${allSelected ? 'bg-black' : 'border-2 border-slate-400'}`}>
+        <Pressable onPress={() => selectAll(!allSelected)} className={`mr-2 h-12 w-12 items-center justify-center rounded-full ${allSelected ? 'bg-black' : 'border-2 border-slate-400'}`}>
           {allSelected && <Ionicons name="checkmark" size={16} color="white" />}
         </Pressable>
         <Text className="flex-1 text-xl font-black text-slate-900">Cart ({items.length})</Text>
@@ -247,7 +247,7 @@ export default function CartScreen() {
               onPress={() =>
                 toggleItem(item.productId, item.variant?.id)
               }
-              className={`mr-3 h-6 w-6 items-center justify-center rounded-md border ${
+              className={`mr-3 h-12 w-12 items-center justify-center rounded-md border ${
                 item.selected
                   ? 'border-black bg-black'
                   : 'border-slate-300'
@@ -282,7 +282,7 @@ export default function CartScreen() {
                         item.variant?.id,
                       )
                     }
-                    className="h-8 w-8 items-center justify-center">
+                    className="h-12 w-12 items-center justify-center">
                     <Ionicons name="remove" size={17} color="#334155" />
                   </Pressable>
                   <Text className="w-8 text-center font-bold text-slate-800">
@@ -296,7 +296,7 @@ export default function CartScreen() {
                         item.variant?.id,
                       )
                     }
-                    className="h-8 w-8 items-center justify-center">
+                    className="h-12 w-12 items-center justify-center">
                     <Ionicons name="add" size={17} color="#334155" />
                   </Pressable>
                 </View>
@@ -304,7 +304,7 @@ export default function CartScreen() {
                   onPress={() =>
                     removeItem(item.productId, item.variant?.id)
                   }
-                  className="h-8 w-8 items-center justify-center">
+                  className="h-12 w-12 items-center justify-center">
                   <Ionicons name="trash-outline" size={19} color="#94a3b8" />
                 </Pressable>
               </View>

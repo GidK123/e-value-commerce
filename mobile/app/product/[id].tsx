@@ -154,7 +154,7 @@ export default function ProductDetailScreen() {
       <View className="h-12 flex-row items-center px-3">
         <Pressable
           onPress={() => router.back()}
-          className="h-9 w-9 items-center justify-center rounded-full bg-white">
+          className="h-12 w-12 items-center justify-center rounded-full bg-white">
           <Ionicons name="chevron-back" size={24} color="#0f172a" />
         </Pressable>
       </View>

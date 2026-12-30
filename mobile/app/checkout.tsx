@@ -279,7 +279,7 @@ function CheckoutContent() {
       <View className="h-14 flex-row items-center px-4">
         <Pressable
           onPress={() => router.back()}
-          className="h-9 w-9 items-center justify-center rounded-full bg-white">
+          className="h-12 w-12 items-center justify-center rounded-full bg-white">
           <Ionicons name="chevron-back" size={24} color="#0f172a" />
         </Pressable>
         <Text className="ml-3 text-xl font-black text-slate-900">

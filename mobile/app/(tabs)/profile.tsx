@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter, type Href } from 'expo-router';
 import { signOut } from 'firebase/auth';
-import { ActivityIndicator, Image, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/contexts/AuthContext';
@@ -9,7 +9,7 @@ import { auth } from '@/lib/firebase';
 
 export default function ProfileScreen() {
   const router = useRouter();
-  const { user, loading, role } = useAuth();
+  const { user, loading } = useAuth();
 
   if (loading) {
     return (
@@ -54,10 +54,10 @@ export default function ProfileScreen() {
             <Text className="text-xl font-black text-slate-900">{user.displayName || 'Customer'}</Text>
             <Text className="mt-1 text-xs text-slate-500">{user.email}</Text>
           </View>
-          <Pressable className="mr-3 h-10 w-10 items-center justify-center rounded-full border border-slate-200">
+          <Pressable className="mr-1 h-12 w-12 items-center justify-center rounded-full border border-slate-200">
             <Ionicons name="headset-outline" size={21} color="#111827" />
           </Pressable>
-          <Pressable onPress={() => router.push('/settings')} className="relative h-10 w-10 items-center justify-center rounded-full border border-slate-200">
+          <Pressable onPress={() => router.push('/settings')} className="relative h-12 w-12 items-center justify-center rounded-full border border-slate-200">
             <Ionicons name="settings-outline" size={21} color="#111827" />
             <View className="absolute right-1 top-1 h-2 w-2 rounded-full bg-[#FB7701]" />
           </Pressable>
@@ -83,24 +83,13 @@ export default function ProfileScreen() {
             <Pressable
               key={item.label}
               onPress={() => router.push(item.route)}
-              className="flex-row items-center border-b border-slate-100 px-4 py-4">
+              className="min-h-[56px] flex-row items-center justify-between border-b border-slate-100 px-4 py-2">
               <Ionicons name={item.icon as keyof typeof Ionicons.glyphMap} size={22} color="#334155" />
               <Text className="ml-3 flex-1 font-semibold text-slate-800">{item.label}</Text>
               {item.label === 'Messages' && <View className="mr-2 rounded-full bg-[#C82027] px-2 py-0.5"><Text className="text-[10px] font-bold text-white">3</Text></View>}
               <Ionicons name="chevron-forward" size={20} color="#94a3b8" />
             </Pressable>
           ))}
-          {role === 'admin' && (
-            <Pressable
-              onPress={() => router.push('/admin')}
-              className="flex-row items-center px-4 py-4">
-              <Ionicons name="shield-outline" size={22} color="#e11d48" />
-              <Text className="ml-3 flex-1 font-semibold text-slate-800">
-                Admin Panel
-              </Text>
-              <Ionicons name="chevron-forward" size={20} color="#94a3b8" />
-            </Pressable>
-          )}
         </View>
 
         <View className="mt-3 flex-row bg-white py-4">
@@ -110,8 +99,8 @@ export default function ProfileScreen() {
             ['Addresses', 'location-outline'],
             ['Following', 'heart-outline'],
           ].map(([label, icon]) => (
-            <Pressable key={label} onPress={() => label === 'Addresses' && router.push('/addresses')} className="flex-1 items-center">
-              <View className="h-11 w-11 items-center justify-center rounded-full bg-[#FFF5EE]">
+            <Pressable key={label} onPress={() => label === 'Addresses' && router.push('/addresses')} className="min-h-[48px] flex-1 items-center justify-center">
+              <View className="h-12 w-12 items-center justify-center rounded-full bg-[#FFF5EE]">
                 <Ionicons name={icon as keyof typeof Ionicons.glyphMap} size={21} color="#FB7701" />
               </View>
               <Text className="mt-2 text-[10px] font-semibold text-slate-700">{label}</Text>
@@ -133,7 +122,7 @@ export default function ProfileScreen() {
                   </View>
                   <View className="mt-2 flex-row items-center justify-between">
                     <Text className="font-black text-[#C82027]">GH₵43.71</Text>
-                    <Pressable className="h-8 w-8 items-center justify-center rounded-full border border-[#138808]">
+                    <Pressable className="h-12 w-12 items-center justify-center rounded-full border border-[#FB7701] bg-[#FFF1E6]">
                       <Ionicons name="add" size={18} color="#138808" />
                     </Pressable>
                   </View>
@@ -144,7 +133,7 @@ export default function ProfileScreen() {
         </View>
         <Pressable
           onPress={() => signOut(auth)}
-          className="mx-4 mt-5 items-center rounded-xl border border-slate-200 bg-white py-4">
+          className="mx-4 mt-5 min-h-[48px] items-center justify-center rounded-xl border border-slate-200 bg-white px-4">
           <Text className="font-bold text-[#C82027]">Sign Out</Text>
         </Pressable>
       </ScrollView>

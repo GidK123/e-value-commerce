@@ -15,13 +15,21 @@ export default function TabLayout() {
         tabBarActiveTintColor: '#C82027',
         tabBarInactiveTintColor: '#64748b',
         tabBarHideOnKeyboard: true,
+        tabBarItemStyle: {
+          minHeight: 48,
+          height: 64,
+        },
         tabBarStyle: {
-          height: 72,
+          height: 64,
           paddingTop: 6,
           paddingBottom: 8,
           backgroundColor: '#FFFFFF',
           borderTopWidth: 1,
           borderTopColor: '#E5E7EB',
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          bottom: 0,
         },
       }}>
       <Tabs.Screen

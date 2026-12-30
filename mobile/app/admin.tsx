@@ -331,7 +331,7 @@ function AdminDashboard() {
           <Text className="text-2xl font-black text-slate-900">Admin Panel</Text>
           <Text className="text-sm text-slate-500">Store Overview</Text>
         </View>
-        <Pressable onPress={() => { setEditingProduct(null); setEditorVisible(true); }} className="rounded-full bg-[#FB7701] px-4 py-3">
+        <Pressable onPress={() => { setEditingProduct(null); setEditorVisible(true); }} className="min-h-[48px] items-center justify-center rounded-full bg-[#FB7701] px-4 py-2">
           <Text className="text-xs font-bold text-white">+ Add Product</Text>
         </Pressable>
       </View>
@@ -350,7 +350,7 @@ function AdminDashboard() {
               ['Low Stock Alerts', String(lowStock), '#C82027', 'alert-circle-outline'],
             ].map(([label, value, color, icon]) => (
               <View key={label} className="mb-3 w-1/2 px-1.5">
-                <View className="rounded-2xl bg-white p-4">
+                <View className="min-h-[120px] rounded-xl bg-white p-[14px]">
                   <Ionicons name={icon as keyof typeof Ionicons.glyphMap} size={22} color={color} />
                   <Text className="mt-3 text-xs font-semibold text-slate-500">{label}</Text>
                   <Text className="mt-1 text-xl font-black text-slate-900">{value}</Text>
@@ -358,9 +358,9 @@ function AdminDashboard() {
               </View>
             ))}
           </View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mb-3">
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexDirection: 'row', gap: 8 }} className="mb-3">
             {['Add Product', 'Flash Deals', 'Create Coupon', 'Broadcast'].map((label) => (
-              <Pressable key={label} onPress={() => label === 'Add Product' && (setEditingProduct(null), setEditorVisible(true))} className="mr-2 rounded-full border border-orange-200 bg-[#FFF5EE] px-4 py-2.5">
+              <Pressable key={label} onPress={() => label === 'Add Product' && (setEditingProduct(null), setEditorVisible(true))} className="min-h-[48px] items-center justify-center rounded-full border border-orange-200 bg-[#FFF5EE] px-4">
                 <Text className="text-xs font-bold text-[#FB7701]">{label}</Text>
               </Pressable>
             ))}
@@ -411,7 +411,7 @@ function AdminDashboard() {
                   </View>
                   <Pressable
                     onPress={() => deleteProduct(product)}
-                    className="rounded-lg px-2 py-1">
+                    className="h-12 w-12 items-center justify-center rounded-lg">
                     <Ionicons name="trash-outline" size={18} color="#C82027" />
                   </Pressable>
                 </View>
@@ -488,14 +488,14 @@ function AdminDashboard() {
         </ScrollView>
       )}
 
-      <View className="absolute bottom-0 left-0 right-0 h-[72px] flex-row border-t border-slate-200 bg-white">
+      <View className="absolute bottom-0 left-0 right-0 h-[64px] flex-row items-center justify-around border-t border-slate-200 bg-white">
         {([
           ['overview', 'home', 'Overview'],
           ['products', 'cube', 'Products'],
           ['orders', 'receipt', 'Orders'],
           ['settings', 'options', 'Settings'],
         ] as const).map(([value, icon, label]) => (
-          <Pressable key={value} onPress={() => setTab(value)} className="flex-1 items-center justify-center">
+          <Pressable key={value} onPress={() => setTab(value)} className="h-[64px] flex-1 items-center justify-center">
             <Ionicons name={icon as keyof typeof Ionicons.glyphMap} size={22} color={tab === value ? '#C82027' : '#64748b'} />
             <Text className={`mt-1 text-[11px] ${tab === value ? 'font-black text-[#C82027]' : 'font-semibold text-slate-500'}`}>{label}</Text>
             {value === 'orders' && pendingOrders > 0 && (
@@ -518,6 +518,13 @@ function AdminDashboard() {
 
 function AdminGate() {
   const { role, roleLoading, roleError } = useAuth();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!roleLoading && role !== 'admin') {
+      router.replace('/(tabs)');
+    }
+  }, [role, roleLoading, router]);
 
   if (roleLoading) {
     return (
