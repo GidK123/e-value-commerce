@@ -274,7 +274,7 @@ function OrdersContent() {
                     {item.title}
                   </Text>
                   <Text className="mt-1 text-sm text-slate-500">
-                    Qty {item.quantity} · ${item.price.toFixed(2)}
+                    Qty {item.quantity} · GH₵{item.price.toFixed(2)}
                   </Text>
                 </View>
                 {order.status === 'Delivered' && (
@@ -292,7 +292,7 @@ function OrdersContent() {
             <View className="mt-4 flex-row justify-between border-t border-slate-100 pt-4">
               <Text className="font-semibold text-slate-700">Total</Text>
               <Text className="font-black text-rose-600">
-                ${order.total.toFixed(2)}
+                GH₵{order.total.toFixed(2)}
               </Text>
             </View>
           </View>

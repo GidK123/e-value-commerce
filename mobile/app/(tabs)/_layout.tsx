@@ -12,13 +12,16 @@ export default function TabLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: '#e11d48',
+        tabBarActiveTintColor: '#C82027',
         tabBarInactiveTintColor: '#64748b',
         tabBarHideOnKeyboard: true,
         tabBarStyle: {
-          height: 68,
+          height: 72,
           paddingTop: 6,
           paddingBottom: 8,
+          backgroundColor: '#FFFFFF',
+          borderTopWidth: 1,
+          borderTopColor: '#E5E7EB',
         },
       }}>
       <Tabs.Screen
@@ -64,7 +67,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="orders"
         options={{
-          title: 'Orders',
+          title: 'You',
           tabBarIcon: ({ color, focused }) => (
             <Ionicons
               name={focused ? 'receipt' : 'receipt-outline'}

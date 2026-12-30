@@ -1,4 +1,4 @@
-import { Pressable, ScrollView, Text } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
 type CategoryPillsProps = {
   categories: readonly string[];
@@ -15,7 +15,7 @@ export function CategoryPills({
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
-      contentContainerStyle={{ paddingHorizontal: 12, paddingVertical: 10 }}>
+      contentContainerStyle={{ paddingHorizontal: 12, paddingTop: 8 }}>
       {categories.map((category) => {
         const active = category === selected;
 
@@ -23,15 +23,12 @@ export function CategoryPills({
           <Pressable
             key={category}
             onPress={() => onSelect(category)}
-            className={`mr-2 rounded-full px-4 py-2 ${
-              active ? 'bg-rose-600' : 'bg-slate-100'
-            }`}>
+            className="mr-5 pb-2">
             <Text
-              className={`text-sm font-semibold ${
-                active ? 'text-white' : 'text-slate-700'
-              }`}>
+              className={`text-sm ${active ? 'font-black text-black' : 'font-semibold text-slate-600'}`}>
               {category}
             </Text>
+            {active && <View className="mt-1 h-[3px] rounded-full bg-black" />}
           </Pressable>
         );
       })}

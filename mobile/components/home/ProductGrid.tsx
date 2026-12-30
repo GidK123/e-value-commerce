@@ -17,9 +17,14 @@ import { useCartStore } from '@/store/cartStore';
 type ProductGridProps = {
   products: Product[];
   header: ReactElement;
+  emptyMessage?: string;
 };
 
-export function ProductGrid({ products, header }: ProductGridProps) {
+export function ProductGrid({
+  products,
+  header,
+  emptyMessage = 'No products found',
+}: ProductGridProps) {
   const { width } = useWindowDimensions();
   const cardWidth = (width - 34) / 2;
   const addItem = useCartStore((state) => state.addItem);
@@ -39,7 +44,7 @@ export function ProductGrid({ products, header }: ProductGridProps) {
         <View className="items-center px-6 py-16">
           <Ionicons name="search-outline" size={42} color="#94a3b8" />
           <Text className="mt-3 text-base font-semibold text-slate-700">
-            No products found
+            {emptyMessage}
           </Text>
         </View>
       }
@@ -64,18 +69,16 @@ export function ProductGrid({ products, header }: ProductGridProps) {
             </Text>
           </View>
           <View className="p-3">
-            <Text
-              numberOfLines={2}
-              className="text-sm font-medium text-slate-800">
+            <Text numberOfLines={2} className="text-sm font-medium text-slate-800">
               {item.title}
             </Text>
             <View className="mt-2 flex-row items-end justify-between">
               <View>
-                <Text className="text-lg font-black text-rose-600">
-                  ${item.price.toFixed(2)}
+                <Text className="text-lg font-black text-[#C82027]">
+                  GH₵{item.price.toFixed(2)}
                 </Text>
                 <Text className="text-xs text-slate-400 line-through">
-                  ${item.originalPrice.toFixed(2)}
+                  GH₵{item.originalPrice.toFixed(2)}
                 </Text>
               </View>
               <Pressable
@@ -89,7 +92,7 @@ export function ProductGrid({ products, header }: ProductGridProps) {
                   });
                   Alert.alert('Added to cart', `${item.title} was added.`);
                 }}
-                className="h-9 w-9 items-center justify-center rounded-full bg-rose-600">
+                className="h-9 w-9 items-center justify-center rounded-full bg-emerald-600">
                 <Ionicons name="add" size={22} color="white" />
               </Pressable>
             </View>

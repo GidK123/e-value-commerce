@@ -243,7 +243,7 @@ function ProductEditor({
 
 function AdminDashboard() {
   const router = useRouter();
-  const [tab, setTab] = useState<'products' | 'orders'>('products');
+  const [tab, setTab] = useState<'overview' | 'products' | 'orders' | 'settings'>('overview');
   const [products, setProducts] = useState<Product[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [editorVisible, setEditorVisible] = useState(false);
@@ -321,58 +321,79 @@ function AdminDashboard() {
     }
   }
 
-  return (
-    <SafeAreaView edges={['top', 'bottom']} className="flex-1 bg-slate-50">
-      <View className="flex-row items-center justify-between px-4 py-3">
-        <View>
-          <Text className="text-2xl font-black text-slate-900">Admin</Text>
-          <Text className="text-sm text-slate-500">Catalog & order control</Text>
-        </View>
-        <Pressable
-          onPress={() => router.back()}
-          className="h-9 w-9 items-center justify-center rounded-full bg-white">
-          <Ionicons name="close" size={24} color="#0f172a" />
-        </Pressable>
-      </View>
+  const lowStock = products.filter((product) => product.stock <= 5).length;
+  const pendingOrders = orders.filter((order) => order.status === 'Processing').length;
 
-      <View className="mx-4 flex-row rounded-xl bg-white p-1">
-        {(['products', 'orders'] as const).map((value) => (
-          <Pressable
-            key={value}
-            onPress={() => setTab(value)}
-            className={`flex-1 items-center rounded-lg py-3 ${
-              tab === value ? 'bg-rose-600' : 'bg-white'
-            }`}>
-            <Text
-              className={`font-bold ${
-                tab === value ? 'text-white' : 'text-slate-600'
-              }`}>
-              {value === 'products' ? 'Products' : 'Orders'}
-            </Text>
-          </Pressable>
-        ))}
+  return (
+    <SafeAreaView edges={['top']} className="flex-1 bg-[#F5F6F8]">
+      <View className="flex-row items-center justify-between bg-white px-4 py-3">
+        <View>
+          <Text className="text-2xl font-black text-slate-900">Admin Panel</Text>
+          <Text className="text-sm text-slate-500">Store Overview</Text>
+        </View>
+        <Pressable onPress={() => { setEditingProduct(null); setEditorVisible(true); }} className="rounded-full bg-[#FB7701] px-4 py-3">
+          <Text className="text-xs font-bold text-white">+ Add Product</Text>
+        </Pressable>
       </View>
 
       {error.length > 0 && (
         <Text className="mx-4 mt-3 text-sm text-rose-600">{error}</Text>
       )}
 
-      {tab === 'products' ? (
+      {tab === 'overview' ? (
+        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 100 }}>
+          <View className="flex-row flex-wrap">
+            {[
+              ['Today’s Sales', 'GH₵12,450', '#138808', 'trending-up'],
+              ['Pending Orders', String(pendingOrders), '#FB7701', 'time-outline'],
+              ['Total Products', String(products.length), '#334155', 'cube-outline'],
+              ['Low Stock Alerts', String(lowStock), '#C82027', 'alert-circle-outline'],
+            ].map(([label, value, color, icon]) => (
+              <View key={label} className="mb-3 w-1/2 px-1.5">
+                <View className="rounded-2xl bg-white p-4">
+                  <Ionicons name={icon as keyof typeof Ionicons.glyphMap} size={22} color={color} />
+                  <Text className="mt-3 text-xs font-semibold text-slate-500">{label}</Text>
+                  <Text className="mt-1 text-xl font-black text-slate-900">{value}</Text>
+                </View>
+              </View>
+            ))}
+          </View>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mb-3">
+            {['Add Product', 'Flash Deals', 'Create Coupon', 'Broadcast'].map((label) => (
+              <Pressable key={label} onPress={() => label === 'Add Product' && (setEditingProduct(null), setEditorVisible(true))} className="mr-2 rounded-full border border-orange-200 bg-[#FFF5EE] px-4 py-2.5">
+                <Text className="text-xs font-bold text-[#FB7701]">{label}</Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+          <Text className="mb-3 text-base font-black text-slate-900">Recent Orders</Text>
+          {orders.slice(0, 5).map((order) => (
+            <View key={order.id} className="mb-3 flex-row items-center rounded-2xl bg-white p-4">
+              <View className="flex-1">
+                <Text className="font-black text-slate-900">#{order.id.slice(-8)}</Text>
+                <Text className="mt-1 text-xs text-slate-500">{order.items.length} items · GH₵{order.total.toFixed(2)}</Text>
+              </View>
+              <View className={`rounded-full px-3 py-1.5 ${order.status === 'Delivered' ? 'bg-green-100' : order.status === 'Shipped' ? 'bg-blue-100' : 'bg-orange-100'}`}>
+                <Text className={`text-xs font-bold ${order.status === 'Delivered' ? 'text-[#138808]' : order.status === 'Shipped' ? 'text-blue-700' : 'text-[#FB7701]'}`}>{order.status}</Text>
+              </View>
+            </View>
+          ))}
+        </ScrollView>
+      ) : tab === 'products' ? (
         <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 32 }}>
-          <Pressable
-            onPress={() => {
-              setEditingProduct(null);
-              setEditorVisible(true);
-            }}
-            className="mb-4 flex-row items-center justify-center rounded-xl bg-rose-600 py-4">
-            <Ionicons name="add" size={22} color="white" />
-            <Text className="ml-2 font-bold text-white">Add Product</Text>
-          </Pressable>
+          <View className="mb-3 flex-row items-center rounded-full border border-slate-200 bg-white px-4">
+            <Ionicons name="search" size={19} color="#94a3b8" />
+            <TextInput placeholder="Search by name or SKU" className="h-11 flex-1 px-2 text-slate-900" />
+          </View>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mb-3">
+            {['All', 'Active', 'Out of Stock', 'Flash Deals', 'Drafts'].map((filter, index) => (
+              <View key={filter} className={`mr-2 rounded-full px-3 py-2 ${index === 0 ? 'bg-[#FFF5EE]' : 'bg-white'}`}>
+                <Text className={`text-xs font-bold ${index === 0 ? 'text-[#FB7701]' : 'text-slate-600'}`}>{filter}</Text>
+              </View>
+            ))}
+          </ScrollView>
 
           {products.map((product) => (
-            <View
-              key={product.id}
-              className="mb-3 flex-row rounded-2xl bg-white p-3">
+            <Pressable key={product.id} onPress={() => { setEditingProduct(product); setEditorVisible(true); }} className="mb-3 flex-row rounded-2xl bg-white p-3">
               <Image
                 source={{ uri: product.images[0] }}
                 className="h-20 w-20 rounded-xl"
@@ -381,39 +402,39 @@ function AdminDashboard() {
                 <Text numberOfLines={2} className="font-bold text-slate-800">
                   {product.title}
                 </Text>
-                <Text className="mt-1 text-sm text-rose-600">
-                  ${product.price.toFixed(2)} · Stock {product.stock}
+                <Text className="mt-1 text-sm text-[#C82027]">
+                  GH₵{product.price.toFixed(2)}
                 </Text>
                 <View className="mt-2 flex-row">
-                  <Pressable
-                    onPress={() => {
-                      setEditingProduct(product);
-                      setEditorVisible(true);
-                    }}
-                    className="mr-2 rounded-lg bg-slate-100 px-3 py-2">
-                    <Text className="text-xs font-bold text-slate-700">Edit</Text>
-                  </Pressable>
+                  <View className={`mr-2 rounded-full px-2.5 py-1 ${product.stock <= 5 ? 'bg-red-50' : 'bg-green-50'}`}>
+                    <Text className={`text-[10px] font-bold ${product.stock <= 5 ? 'text-[#C82027]' : 'text-[#138808]'}`}>{product.stock <= 5 ? `Only ${product.stock} left` : `${product.stock} in stock`}</Text>
+                  </View>
                   <Pressable
                     onPress={() => deleteProduct(product)}
-                    className="rounded-lg bg-rose-50 px-3 py-2">
-                    <Text className="text-xs font-bold text-rose-600">
-                      Delete
-                    </Text>
+                    className="rounded-lg px-2 py-1">
+                    <Ionicons name="trash-outline" size={18} color="#C82027" />
                   </Pressable>
                 </View>
               </View>
-            </View>
+            </Pressable>
           ))}
         </ScrollView>
-      ) : (
+      ) : tab === 'orders' ? (
         <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 32 }}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mb-3">
+            {['All', 'Pending', 'Processing', 'Shipped', 'Delivered'].map((status, index) => (
+              <View key={status} className={`mr-2 rounded-full px-3 py-2 ${index === 0 ? 'bg-[#FB7701]' : 'bg-white'}`}>
+                <Text className={`text-xs font-bold ${index === 0 ? 'text-white' : 'text-slate-700'}`}>{status}</Text>
+              </View>
+            ))}
+          </ScrollView>
           {orders.map((order) => (
             <View key={order.id} className="mb-3 rounded-2xl bg-white p-4">
               <Text className="font-bold text-slate-900">
                 Order #{order.id.slice(-8)}
               </Text>
               <Text className="mt-1 text-sm text-slate-500">
-                {order.items.length} items · ${order.total.toFixed(2)}
+                {order.items.length} items · GH₵{order.total.toFixed(2)}
               </Text>
               <View className="mt-3 flex-row flex-wrap gap-2">
                 {ORDER_STATUSES.map((status) => (
@@ -439,7 +460,52 @@ function AdminDashboard() {
             </View>
           ))}
         </ScrollView>
+      ) : (
+        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 100 }}>
+          <Text className="mb-3 text-base font-black text-slate-900">Store Control</Text>
+          {[
+            ['Store status', 'Accepting orders'],
+            ['Free shipping threshold', 'GH₵350'],
+            ['Flash deal countdown', '6 hours'],
+            ['Default currency', 'GHS'],
+            ['Payment gateway', 'Mobile Money / Card'],
+          ].map(([label, value]) => (
+            <View key={label} className="mb-2 flex-row items-center rounded-2xl bg-white px-4 py-4">
+              <View className="flex-1">
+                <Text className="font-bold text-slate-800">{label}</Text>
+                <Text className="mt-1 text-xs text-slate-500">{value}</Text>
+              </View>
+              {label === 'Store status' ? (
+                <View className="h-7 w-12 justify-center rounded-full bg-[#138808] px-1"><View className="h-5 w-5 self-end rounded-full bg-white" /></View>
+              ) : (
+                <Ionicons name="chevron-forward" size={18} color="#94a3b8" />
+              )}
+            </View>
+          ))}
+          <Pressable onPress={() => router.push('/(tabs)')} className="mt-4 items-center rounded-xl border border-orange-200 bg-[#FFF5EE] py-4">
+            <Text className="font-bold text-[#FB7701]">Back to Customer View</Text>
+          </Pressable>
+        </ScrollView>
       )}
+
+      <View className="absolute bottom-0 left-0 right-0 h-[72px] flex-row border-t border-slate-200 bg-white">
+        {([
+          ['overview', 'home', 'Overview'],
+          ['products', 'cube', 'Products'],
+          ['orders', 'receipt', 'Orders'],
+          ['settings', 'options', 'Settings'],
+        ] as const).map(([value, icon, label]) => (
+          <Pressable key={value} onPress={() => setTab(value)} className="flex-1 items-center justify-center">
+            <Ionicons name={icon as keyof typeof Ionicons.glyphMap} size={22} color={tab === value ? '#C82027' : '#64748b'} />
+            <Text className={`mt-1 text-[11px] ${tab === value ? 'font-black text-[#C82027]' : 'font-semibold text-slate-500'}`}>{label}</Text>
+            {value === 'orders' && pendingOrders > 0 && (
+              <View className="absolute right-[18%] top-2 h-4 min-w-4 items-center justify-center rounded-full bg-[#FB7701] px-1">
+                <Text className="text-[9px] font-bold text-white">{pendingOrders}</Text>
+              </View>
+            )}
+          </Pressable>
+        ))}
+      </View>
 
       <ProductEditor
         product={editingProduct}

@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
 import { signOut } from 'firebase/auth';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/contexts/AuthContext';
@@ -44,39 +44,49 @@ export default function ProfileScreen() {
 
   return (
     <SafeAreaView edges={['top']} className="flex-1 bg-slate-50">
-      <View className="px-5 pt-6">
-        <View className="items-center rounded-2xl bg-white p-6">
-          <View className="h-20 w-20 items-center justify-center rounded-full bg-rose-100">
-            <Ionicons name="person" size={38} color="#e11d48" />
+      <ScrollView contentContainerStyle={{ paddingBottom: 30 }}>
+      <View className="bg-white px-4 pb-4 pt-5">
+        <View className="flex-row items-center">
+          <View className="h-16 w-16 items-center justify-center rounded-full bg-[#FFF5EE]">
+            <Ionicons name="person" size={34} color="#FB7701" />
           </View>
-          <Text className="mt-4 text-xl font-black text-slate-900">
-            {user.displayName || 'Customer'}
-          </Text>
-          <Text className="mt-1 text-sm text-slate-500">{user.email}</Text>
+          <View className="ml-3 flex-1">
+            <Text className="text-xl font-black text-slate-900">{user.displayName || 'Customer'}</Text>
+            <Text className="mt-1 text-xs text-slate-500">{user.email}</Text>
+          </View>
+          <Pressable className="mr-3 h-10 w-10 items-center justify-center rounded-full border border-slate-200">
+            <Ionicons name="headset-outline" size={21} color="#111827" />
+          </Pressable>
+          <Pressable onPress={() => router.push('/settings')} className="relative h-10 w-10 items-center justify-center rounded-full border border-slate-200">
+            <Ionicons name="settings-outline" size={21} color="#111827" />
+            <View className="absolute right-1 top-1 h-2 w-2 rounded-full bg-[#FB7701]" />
+          </Pressable>
         </View>
+        <View className="mt-5 flex-row rounded-xl bg-[#FFF5EE] py-4">
+          <View className="flex-1 items-center border-r border-slate-200">
+            <Text className="text-lg font-black text-slate-900">GH₵0.00</Text>
+            <Text className="mt-1 text-xs text-slate-500">Credit balance</Text>
+          </View>
+          <View className="flex-1 items-center">
+            <Text className="text-lg font-black text-slate-900">2</Text>
+            <Text className="mt-1 text-xs text-slate-500">Coupons & offers</Text>
+          </View>
+        </View>
+      </View>
 
-        <View className="mt-4 rounded-2xl bg-white">
-          {[
-            { label: 'Settings', icon: 'settings-outline', route: '/settings' },
-            { label: 'Wishlist', icon: 'heart-outline', route: '/wishlist' },
-            {
-              label: 'Saved Addresses',
-              icon: 'location-outline',
-              route: '/addresses',
-            },
-          ].map((item) => (
+        <View className="mt-3 bg-white">
+          {([
+            { label: 'Your orders', icon: 'receipt-outline', route: '/(tabs)/orders' },
+            { label: 'Messages', icon: 'chatbubble-outline', route: '/settings' },
+            { label: 'Reviews', icon: 'star-outline', route: '/addresses' },
+          ] as { label: string; icon: string; route: Href }[]).map((item) => (
             <Pressable
               key={item.label}
               onPress={() => router.push(item.route)}
               className="flex-row items-center border-b border-slate-100 px-4 py-4">
-              <Ionicons
-                name={item.icon as keyof typeof Ionicons.glyphMap}
-                size={22}
-                color="#e11d48"
-              />
-              <Text className="ml-3 flex-1 font-semibold text-slate-800">
-                {item.label}
-              </Text>
+              <Ionicons name={item.icon as keyof typeof Ionicons.glyphMap} size={22} color="#334155" />
+              <Text className="ml-3 flex-1 font-semibold text-slate-800">{item.label}</Text>
+              {item.label === 'Messages' && <View className="mr-2 rounded-full bg-[#C82027] px-2 py-0.5"><Text className="text-[10px] font-bold text-white">3</Text></View>}
               <Ionicons name="chevron-forward" size={20} color="#94a3b8" />
             </Pressable>
           ))}
@@ -93,12 +103,51 @@ export default function ProfileScreen() {
           )}
         </View>
 
+        <View className="mt-3 flex-row bg-white py-4">
+          {[
+            ['History', 'time-outline'],
+            ['Play & Earn', 'game-controller-outline'],
+            ['Addresses', 'location-outline'],
+            ['Following', 'heart-outline'],
+          ].map(([label, icon]) => (
+            <Pressable key={label} onPress={() => label === 'Addresses' && router.push('/addresses')} className="flex-1 items-center">
+              <View className="h-11 w-11 items-center justify-center rounded-full bg-[#FFF5EE]">
+                <Ionicons name={icon as keyof typeof Ionicons.glyphMap} size={21} color="#FB7701" />
+              </View>
+              <Text className="mt-2 text-[10px] font-semibold text-slate-700">{label}</Text>
+            </Pressable>
+          ))}
+        </View>
+        <View className="mt-3 bg-white px-3 py-4">
+          <Text className="mb-3 text-base font-black text-slate-900">Recommended for you</Text>
+          <View className="flex-row flex-wrap">
+            {Array.from({ length: 4 }).map((_, index) => (
+              <View key={index} className="mb-3 w-1/2 px-1.5">
+                <View className="rounded-xl border border-slate-100 p-2">
+                  <View className="h-32 items-center justify-center rounded-lg bg-[#FFF7F2]">
+                    <Ionicons name="bag-outline" size={42} color="#FB7701" />
+                  </View>
+                  <View className="mt-2 flex-row items-center">
+                    <Ionicons name="star" size={12} color="#F59E0B" />
+                    <Text className="ml-1 text-[10px] text-slate-500">4.8 · 2.5K+ sold</Text>
+                  </View>
+                  <View className="mt-2 flex-row items-center justify-between">
+                    <Text className="font-black text-[#C82027]">GH₵43.71</Text>
+                    <Pressable className="h-8 w-8 items-center justify-center rounded-full border border-[#138808]">
+                      <Ionicons name="add" size={18} color="#138808" />
+                    </Pressable>
+                  </View>
+                </View>
+              </View>
+            ))}
+          </View>
+        </View>
         <Pressable
           onPress={() => signOut(auth)}
-          className="mt-5 items-center rounded-xl border border-rose-200 bg-white py-4">
-          <Text className="font-bold text-rose-600">Sign Out</Text>
+          className="mx-4 mt-5 items-center rounded-xl border border-slate-200 bg-white py-4">
+          <Text className="font-bold text-[#C82027]">Sign Out</Text>
         </Pressable>
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }

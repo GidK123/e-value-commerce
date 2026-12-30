@@ -114,26 +114,23 @@ export default function CartScreen() {
 
   const header = (
     <View className="px-4 pb-3 pt-5">
-      <Text className="text-2xl font-black text-slate-900">Your Cart</Text>
+      <View className="flex-row items-center">
+        <Pressable onPress={() => router.back()} className="mr-2 h-9 w-9 items-center justify-center">
+          <Ionicons name="chevron-back" size={24} color="#111827" />
+        </Pressable>
+        <Pressable onPress={() => selectAll(!allSelected)} className={`mr-2 h-6 w-6 items-center justify-center rounded-full ${allSelected ? 'bg-black' : 'border-2 border-slate-400'}`}>
+          {allSelected && <Ionicons name="checkmark" size={16} color="white" />}
+        </Pressable>
+        <Text className="flex-1 text-xl font-black text-slate-900">Cart ({items.length})</Text>
+        <Ionicons name="list-outline" size={23} color="#111827" />
+      </View>
       {items.length > 0 && (
         <>
-          <Pressable
-            onPress={() => selectAll(!allSelected)}
-            className="mt-4 flex-row items-center">
-            <View
-              className={`h-6 w-6 items-center justify-center rounded-md border ${
-                allSelected
-                  ? 'border-rose-600 bg-rose-600'
-                  : 'border-slate-300 bg-white'
-              }`}>
-              {allSelected && (
-                <Ionicons name="checkmark" size={17} color="white" />
-              )}
-            </View>
-            <Text className="ml-2 font-semibold text-slate-700">
-              Select All
-            </Text>
-          </Pressable>
+          <View className="mt-4 flex-row items-center rounded-xl bg-[#FFF5EE] px-3 py-3">
+            <Ionicons name="checkmark-circle" size={20} color="#138808" />
+            <Text className="ml-2 flex-1 text-xs font-bold text-slate-800">Free shipping special for you</Text>
+            <Text className="text-[10px] font-bold text-[#C82027]">Limited-time</Text>
+          </View>
 
           <View className="mt-4 rounded-2xl bg-white p-4">
             <View className="flex-row justify-between">
@@ -141,7 +138,7 @@ export default function CartScreen() {
                 Free shipping progress
               </Text>
               <Text className="text-sm font-bold text-rose-600">
-                ${selectedSubtotal.toFixed(2)} / ${SHIPPING_THRESHOLD}
+                GH₵{selectedSubtotal.toFixed(2)} / GH₵{SHIPPING_THRESHOLD}
               </Text>
             </View>
             <View className="mt-3 h-2 overflow-hidden rounded-full bg-slate-100">
@@ -189,25 +186,25 @@ export default function CartScreen() {
 
   const footer =
     items.length > 0 ? (
-      <View className="mx-4 mb-6 mt-2 rounded-2xl bg-white p-4">
+      <View className="border-t border-slate-200 bg-white px-4 py-3">
       <View className="flex-row justify-between">
         <Text className="text-sm text-slate-500">Subtotal</Text>
         <Text className="font-semibold text-slate-800">
-          ${selectedSubtotal.toFixed(2)}
+          GH₵{selectedSubtotal.toFixed(2)}
         </Text>
       </View>
       {couponDiscount > 0 && (
         <View className="mt-2 flex-row justify-between">
           <Text className="text-sm text-slate-500">Coupon</Text>
           <Text className="font-semibold text-emerald-600">
-            -${discountAmount.toFixed(2)}
+            -GH₵{discountAmount.toFixed(2)}
           </Text>
         </View>
       )}
       <View className="mt-3 flex-row justify-between border-t border-slate-100 pt-3">
         <Text className="text-lg font-black text-slate-900">Total</Text>
         <Text className="text-lg font-black text-rose-600">
-          ${total.toFixed(2)}
+          GH₵{total.toFixed(2)}
         </Text>
       </View>
       <Pressable
@@ -219,7 +216,7 @@ export default function CartScreen() {
           })
         }
         className={`mt-4 items-center rounded-xl py-4 ${
-          selectedSubtotal === 0 ? 'bg-slate-300' : 'bg-rose-600'
+          selectedSubtotal === 0 ? 'bg-slate-300' : 'bg-[#FB7701]'
         }`}>
         <Text className="font-bold text-white">Checkout</Text>
       </Pressable>
@@ -252,7 +249,7 @@ export default function CartScreen() {
               }
               className={`mr-3 h-6 w-6 items-center justify-center rounded-md border ${
                 item.selected
-                  ? 'border-rose-600 bg-rose-600'
+                  ? 'border-black bg-black'
                   : 'border-slate-300'
               }`}>
               {item.selected && (
@@ -272,8 +269,8 @@ export default function CartScreen() {
                   {item.variant.label}: {item.variant.value}
                 </Text>
               )}
-              <Text className="mt-2 font-black text-rose-600">
-                ${item.price.toFixed(2)}
+              <Text className="mt-2 font-black text-[#C82027]">
+                GH₵{item.price.toFixed(2)}
               </Text>
               <View className="mt-2 flex-row items-center justify-between">
                 <View className="flex-row items-center rounded-lg bg-slate-100">

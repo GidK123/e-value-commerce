@@ -1,8 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { doc, getDoc } from 'firebase/firestore';
+import { useEffect, useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   FlatList,
   Image,
@@ -16,7 +18,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { FlashDealTimer } from '@/components/home/FlashDealTimer';
 import { PRODUCTS } from '@/constants/homeData';
+import { db } from '@/lib/firebase';
 import { useCartStore } from '@/store/cartStore';
+
+import type { Product } from '../../../shared/types';
 
 const REVIEWS = [
   {
@@ -37,19 +42,80 @@ export default function ProductDetailScreen() {
   const params = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { width } = useWindowDimensions();
-  const product = useMemo(
-    () => PRODUCTS.find((item) => item.id === params.id),
-    [params.id],
-  );
+  const [product, setProduct] = useState<Product | null>(null);
+  const [loading, setLoading] = useState(true);
   const [selectedVariantId, setSelectedVariantId] = useState('');
   const [imageIndex, setImageIndex] = useState(0);
   const addItem = useCartStore((state) => state.addItem);
+
+  useEffect(() => {
+    let cancelled = false;
+    const id =
+      typeof params.id === 'string'
+        ? params.id
+        : Array.isArray(params.id)
+          ? params.id[0]
+          : '';
+
+    setLoading(true);
+    setSelectedVariantId('');
+    setImageIndex(0);
+
+    async function loadProduct() {
+      try {
+        const snapshot = await getDoc(doc(db, 'products', id));
+
+        if (cancelled) {
+          return;
+        }
+
+        if (snapshot.exists()) {
+          const data = snapshot.data() as Omit<Product, 'id'>;
+          setProduct({
+            id: snapshot.id,
+            ...data,
+            variants: data.variants ?? [],
+            soldCount: data.soldCount ?? 0,
+            rating: data.rating ?? 0,
+            reviewCount: data.reviewCount ?? 0,
+            discountPercent: data.discountPercent ?? 0,
+            isFlashDeal: data.isFlashDeal ?? false,
+          });
+        } else {
+          setProduct(PRODUCTS.find((item) => item.id === id) ?? null);
+        }
+      } catch {
+        if (!cancelled) {
+          setProduct(PRODUCTS.find((item) => item.id === id) ?? null);
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    }
+
+    void loadProduct();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [params.id]);
 
   useEffect(() => {
     if (product && !selectedVariantId) {
       setSelectedVariantId(product.variants[0]?.id ?? '');
     }
   }, [product, selectedVariantId]);
+
+  if (loading) {
+    return (
+      <SafeAreaView className="flex-1 items-center justify-center bg-slate-50">
+        <ActivityIndicator size="large" color="#e11d48" />
+        <Text className="mt-3 text-sm text-slate-500">Loading product...</Text>
+      </SafeAreaView>
+    );
+  }
 
   if (!product) {
     return (
@@ -141,10 +207,10 @@ export default function ProductDetailScreen() {
           </Text>
           <View className="mt-3 flex-row items-end">
             <Text className="text-3xl font-black text-rose-600">
-              ${product.price.toFixed(2)}
+              GH₵{product.price.toFixed(2)}
             </Text>
             <Text className="mb-1 ml-2 text-sm text-slate-400 line-through">
-              ${product.originalPrice.toFixed(2)}
+              GH₵{product.originalPrice.toFixed(2)}
             </Text>
           </View>
           <View className="mt-3 flex-row items-center">
@@ -196,7 +262,7 @@ export default function ProductDetailScreen() {
             <Ionicons name="car-outline" size={22} color="#e11d48" />
             <View className="ml-3">
               <Text className="font-semibold text-slate-800">
-                Free shipping over $50
+                Free shipping over GH₵50
               </Text>
               <Text className="mt-1 text-sm text-slate-500">
                 Estimated delivery in 4-7 business days

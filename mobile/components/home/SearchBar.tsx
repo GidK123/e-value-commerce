@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { TextInput, View } from 'react-native';
+import { Pressable, TextInput, View } from 'react-native';
 
 type SearchBarProps = {
   value: string;
@@ -8,10 +8,10 @@ type SearchBarProps = {
 
 export function SearchBar({ value, onChangeText }: SearchBarProps) {
   return (
-    <View className="flex-row items-center rounded-full bg-slate-100 px-4 py-2.5">
-      <Ionicons name="search" size={21} color="#64748b" />
+    <View className="flex-row items-center px-3 py-2">
+      <View className="flex-1 flex-row items-center rounded-full border-[1.5px] border-black bg-white px-4">
       <TextInput
-        className="ml-2 flex-1 text-[15px] text-slate-900"
+        className="h-11 flex-1 text-[15px] text-slate-900"
         value={value}
         onChangeText={onChangeText}
         placeholder="Search products"
@@ -19,14 +19,15 @@ export function SearchBar({ value, onChangeText }: SearchBarProps) {
         returnKeyType="search"
         autoCapitalize="none"
       />
-      {value.length > 0 && (
-        <Ionicons
-          name="close-circle"
-          size={20}
-          color="#94a3b8"
-          onPress={() => onChangeText('')}
-        />
-      )}
+      <Pressable className="ml-1 h-8 w-8 items-center justify-center">
+        <Ionicons name="camera-outline" size={20} color="#111827" />
+      </Pressable>
+      </View>
+      <Pressable
+        onPress={() => undefined}
+        className="ml-2 h-11 w-11 items-center justify-center rounded-full bg-black">
+        <Ionicons name="search" size={22} color="white" />
+      </Pressable>
     </View>
   );
 }

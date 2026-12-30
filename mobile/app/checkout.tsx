@@ -328,7 +328,7 @@ function CheckoutContent() {
           <View className="mt-2 flex-row justify-between">
             <Text className="text-sm text-slate-500">Subtotal</Text>
             <Text className="font-semibold text-slate-800">
-              ${subtotal.toFixed(2)}
+              GH₵{subtotal.toFixed(2)}
             </Text>
           </View>
         </View>
