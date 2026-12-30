@@ -58,6 +58,7 @@ function RootLayoutNav() {
           <Stack.Screen name="wishlist" options={{ headerShown: false }} />
           <Stack.Screen name="addresses" options={{ headerShown: false }} />
           <Stack.Screen name="settings" options={{ headerShown: false }} />
+          <Stack.Screen name="about" options={{ headerShown: false }} />
           <Stack.Screen name="admin" options={{ headerShown: false }} />
           <Stack.Screen name="modal" options={{ presentation: 'modal' }} />
         </Stack>

@@ -1,13 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { useAuth } from '@/contexts/AuthContext';
 
 function SettingsContent() {
-  const { user, role } = useAuth();
+  const { user } = useAuth();
   const router = useRouter();
 
   return (
@@ -54,8 +54,8 @@ function SettingsContent() {
           <Pressable
             key={label}
             onPress={() => {
-              if (label === 'About this app' && role === 'admin') {
-                router.push('/admin');
+              if (label === 'About this app') {
+                router.push('/about' as Href);
               }
             }}
             className={`min-h-[56px] ${index === 0 ? 'mt-3' : ''} flex-row items-center justify-between border-b border-[#F2F2F2] bg-white px-4 py-2`}>

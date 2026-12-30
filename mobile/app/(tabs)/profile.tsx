@@ -9,7 +9,7 @@ import { auth } from '@/lib/firebase';
 
 export default function ProfileScreen() {
   const router = useRouter();
-  const { user, loading } = useAuth();
+  const { user, loading, role } = useAuth();
 
   if (loading) {
     return (
@@ -61,6 +61,14 @@ export default function ProfileScreen() {
             <Ionicons name="settings-outline" size={21} color="#111827" />
             <View className="absolute right-1 top-1 h-2 w-2 rounded-full bg-[#FB7701]" />
           </Pressable>
+          {role === 'admin' && (
+            <Pressable
+              accessibilityLabel="Open Admin Dashboard"
+              onPress={() => router.push('/admin')}
+              className="ml-1 h-12 w-12 items-center justify-center rounded-full bg-[#FFF5EE] border border-[#FB7701]">
+              <Ionicons name="shield-outline" size={21} color="#FB7701" />
+            </Pressable>
+          )}
         </View>
         <View className="mt-5 flex-row rounded-xl bg-[#FFF5EE] py-4">
           <View className="flex-1 items-center border-r border-slate-200">
