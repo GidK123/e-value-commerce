@@ -1,24 +1,23 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
   Image,
   Pressable,
+  StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
-import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useCartStore } from '@/store/cartStore';
 
 const SHIPPING_THRESHOLD = 50;
 
-function isCouponResponse(
-  value: unknown,
-): value is { discountPercent: number } {
+function isCouponResponse(value: unknown): value is { discountPercent: number } {
   return (
     typeof value === 'object' &&
     value !== null &&
@@ -43,48 +42,41 @@ export default function CartScreen() {
     () =>
       items
         .filter((item) => item.selected)
-        .reduce(
-          (subtotal, item) => subtotal + item.price * item.quantity,
-          0,
-        ),
+        .reduce((sum, item) => sum + item.price * item.quantity, 0),
     [items],
   );
-  const allSelected =
-    items.length > 0 && items.every((item) => item.selected);
-  const shippingProgress = Math.min(
-    1,
-    selectedSubtotal / SHIPPING_THRESHOLD,
-  );
+  const allSelected = items.length > 0 && items.every((item) => item.selected);
+  const shippingProgress = Math.min(1, selectedSubtotal / SHIPPING_THRESHOLD);
   const discountAmount = selectedSubtotal * (couponDiscount / 100);
   const total = Math.max(0, selectedSubtotal - discountAmount);
 
   async function validateCoupon() {
     const apiUrl = process.env.EXPO_PUBLIC_API_URL;
     const code = couponCode.trim().toUpperCase();
-
     setCouponError('');
     setCouponDiscount(0);
-
     if (!code) {
       setCouponError('Enter a coupon code.');
       return;
     }
-
     if (!apiUrl) {
       setCouponError('API URL is not configured.');
       return;
     }
-
     setValidating(true);
-
     try {
       const response = await fetch(`${apiUrl}/api/coupons/validate`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ code, subtotal: selectedSubtotal }),
       });
-      const payload: unknown = await response.json();
-
+      const text = await response.text();
+      let payload: unknown = null;
+      try {
+        payload = text ? JSON.parse(text) : null;
+      } catch {
+        throw new Error(`Coupon server returned invalid JSON (HTTP ${response.status}).`);
+      }
       if (!response.ok) {
         const message =
           typeof payload === 'object' &&
@@ -95,217 +87,160 @@ export default function CartScreen() {
             : 'Coupon validation failed.';
         throw new Error(message);
       }
-
       if (!isCouponResponse(payload)) {
         throw new Error('The coupon API returned an invalid response.');
       }
-
       setCouponDiscount(payload.discountPercent);
-    } catch (validationError: unknown) {
-      setCouponError(
-        validationError instanceof Error
-          ? validationError.message
-          : 'Coupon validation failed.',
-      );
+    } catch (error) {
+      setCouponError(error instanceof Error ? error.message : 'Coupon validation failed.');
     } finally {
       setValidating(false);
     }
   }
 
   const header = (
-    <View className="px-4 pb-3 pt-5">
-      <View className="flex-row items-center">
-        <Pressable onPress={() => router.back()} className="mr-2 h-12 w-12 items-center justify-center">
+    <View style={styles.headerContent}>
+      <View style={styles.headerRow}>
+        <Pressable onPress={() => router.back()} style={styles.headerButton}>
           <Ionicons name="chevron-back" size={24} color="#111827" />
         </Pressable>
-        <Pressable onPress={() => selectAll(!allSelected)} className={`mr-2 h-12 w-12 items-center justify-center rounded-full ${allSelected ? 'bg-black' : 'border-2 border-slate-400'}`}>
-          {allSelected && <Ionicons name="checkmark" size={16} color="white" />}
+        <Pressable
+          onPress={() => selectAll(!allSelected)}
+          style={[styles.checkButton, allSelected ? styles.checkButtonActive : styles.checkButtonInactive]}>
+          {allSelected ? <Ionicons name="checkmark" size={16} color="#FFFFFF" /> : null}
         </Pressable>
-        <Text className="flex-1 text-xl font-black text-slate-900">Cart ({items.length})</Text>
-        <Ionicons name="list-outline" size={23} color="#111827" />
+        <Text style={styles.cartTitle}>Cart ({items.length})</Text>
+        <Pressable style={styles.headerButton}>
+          <Ionicons name="list-outline" size={23} color="#111827" />
+        </Pressable>
       </View>
-      {items.length > 0 && (
+
+      {items.length > 0 ? (
         <>
-          <View className="mt-4 flex-row items-center rounded-xl bg-[#FFF5EE] px-3 py-3">
-            <Ionicons name="checkmark-circle" size={20} color="#138808" />
-            <Text className="ml-2 flex-1 text-xs font-bold text-slate-800">Free shipping special for you</Text>
-            <Text className="text-[10px] font-bold text-[#C82027]">Limited-time</Text>
+          <View style={styles.shippingBanner}>
+            <View style={styles.shippingBannerLeft}>
+              <Ionicons name="checkmark-circle" size={20} color="#138808" />
+              <Text style={styles.shippingBannerText}>Free shipping special for you</Text>
+            </View>
+            <Text style={styles.limitedText}>Limited-time</Text>
           </View>
 
-          <View className="mt-4 rounded-2xl bg-white p-4">
-            <View className="flex-row justify-between">
-              <Text className="text-sm font-semibold text-slate-700">
-                Free shipping progress
-              </Text>
-              <Text className="text-sm font-bold text-rose-600">
+          <View style={styles.progressCard}>
+            <View style={styles.progressLabels}>
+              <Text style={styles.progressTitle}>Free shipping progress</Text>
+              <Text style={styles.progressValue}>
                 GH₵{selectedSubtotal.toFixed(2)} / GH₵{SHIPPING_THRESHOLD}
               </Text>
             </View>
-            <View className="mt-3 h-2 overflow-hidden rounded-full bg-slate-100">
-              <View
-                className="h-full rounded-full bg-rose-600"
-                style={{ width: `${shippingProgress * 100}%` }}
-              />
+            <View style={styles.progressTrack}>
+              <View style={[styles.progressFill, { width: `${shippingProgress * 100}%` }]} />
             </View>
           </View>
 
-          <View className="mt-4 rounded-2xl bg-white p-4">
-            <Text className="font-bold text-slate-900">Promo code</Text>
-            <View className="mt-3 flex-row">
+          <View style={styles.promoCard}>
+            <Text style={styles.promoTitle}>Promo code</Text>
+            <View style={styles.promoRow}>
               <TextInput
                 value={couponCode}
                 onChangeText={setCouponCode}
                 autoCapitalize="characters"
                 placeholder="Enter code"
-                className="flex-1 rounded-l-xl bg-slate-100 px-4 text-slate-900"
+                placeholderTextColor="#94A3B8"
+                style={styles.promoInput}
               />
-              <Pressable
-                disabled={validating}
-                onPress={validateCoupon}
-                className="items-center justify-center rounded-r-xl bg-slate-900 px-5">
+              <Pressable disabled={validating} onPress={validateCoupon} style={styles.applyButton}>
                 {validating ? (
-                  <ActivityIndicator color="white" />
+                  <ActivityIndicator color="#FFFFFF" />
                 ) : (
-                  <Text className="font-bold text-white">Apply</Text>
+                  <Text style={styles.applyText}>Apply</Text>
                 )}
               </Pressable>
             </View>
-            {couponError.length > 0 && (
-              <Text className="mt-2 text-sm text-rose-600">{couponError}</Text>
-            )}
-            {couponDiscount > 0 && (
-              <Text className="mt-2 text-sm font-semibold text-emerald-600">
-                Coupon applied: {couponDiscount}% off
-              </Text>
-            )}
+            {couponError ? <Text style={styles.errorText}>{couponError}</Text> : null}
+            {couponDiscount > 0 ? (
+              <Text style={styles.couponSuccess}>Coupon applied: {couponDiscount}% off</Text>
+            ) : null}
           </View>
         </>
-      )}
+      ) : null}
     </View>
   );
 
-  const footer =
-    items.length > 0 ? (
-      <View className="border-t border-slate-200 bg-white px-4 py-3">
-      <View className="flex-row justify-between">
-        <Text className="text-sm text-slate-500">Subtotal</Text>
-        <Text className="font-semibold text-slate-800">
-          GH₵{selectedSubtotal.toFixed(2)}
-        </Text>
-      </View>
-      {couponDiscount > 0 && (
-        <View className="mt-2 flex-row justify-between">
-          <Text className="text-sm text-slate-500">Coupon</Text>
-          <Text className="font-semibold text-emerald-600">
-            -GH₵{discountAmount.toFixed(2)}
-          </Text>
+  const footer = items.length > 0 ? (
+    <View style={styles.stickyFooter}>
+      <View style={styles.totalBlock}>
+        <View style={styles.totalLine}>
+          <Text style={styles.totalLabel}>Subtotal</Text>
+          <Text style={styles.totalValue}>GH₵{selectedSubtotal.toFixed(2)}</Text>
         </View>
-      )}
-      <View className="mt-3 flex-row justify-between border-t border-slate-100 pt-3">
-        <Text className="text-lg font-black text-slate-900">Total</Text>
-        <Text className="text-lg font-black text-rose-600">
-          GH₵{total.toFixed(2)}
-        </Text>
+        {couponDiscount > 0 ? (
+          <View style={styles.totalLine}>
+            <Text style={styles.totalLabel}>Coupon</Text>
+            <Text style={styles.discountValue}>-GH₵{discountAmount.toFixed(2)}</Text>
+          </View>
+        ) : null}
+        <View style={styles.grandTotalLine}>
+          <Text style={styles.grandTotalLabel}>Total</Text>
+          <Text style={styles.grandTotalValue}>GH₵{total.toFixed(2)}</Text>
+        </View>
       </View>
       <Pressable
         disabled={selectedSubtotal === 0}
-        onPress={() =>
-          router.push({
-            pathname: '/checkout',
-            params: { couponCode: couponCode.trim() },
-          })
-        }
-        className={`mt-4 items-center rounded-xl py-4 ${
-          selectedSubtotal === 0 ? 'bg-slate-300' : 'bg-[#FB7701]'
-        }`}>
-        <Text className="font-bold text-white">Checkout</Text>
+        onPress={() => router.push({ pathname: '/checkout', params: { couponCode: couponCode.trim() } })}
+        style={[styles.checkoutButton, selectedSubtotal === 0 ? styles.checkoutDisabled : null]}>
+        <Text style={styles.checkoutText}>Checkout</Text>
       </Pressable>
-      </View>
-    ) : undefined;
+    </View>
+  ) : undefined;
 
   return (
-    <SafeAreaView edges={['top']} className="flex-1 bg-slate-50">
+    <SafeAreaView edges={['top']} style={styles.screen}>
       <FlatList
         data={items}
-        keyExtractor={(item) =>
-          `${item.productId}-${item.variant?.id ?? 'standard'}`
-        }
+        keyExtractor={(item) => `${item.productId}-${item.variant?.id ?? 'standard'}`}
         ListHeaderComponent={header}
         ListFooterComponent={footer}
         ListEmptyComponent={
-          <View className="items-center px-8 py-20">
-            <Ionicons name="cart-outline" size={48} color="#94a3b8" />
-            <Text className="mt-4 text-xl font-black text-slate-900">
-              Your cart is empty
-            </Text>
+          <View style={styles.emptyState}>
+            <Ionicons name="cart-outline" size={48} color="#94A3B8" />
+            <Text style={styles.emptyText}>Your cart is empty</Text>
           </View>
         }
-        contentContainerStyle={{ paddingBottom: 24 }}
+        contentContainerStyle={styles.listContent}
         renderItem={({ item }) => (
-          <View className="mx-4 mb-3 flex-row rounded-2xl bg-white p-3">
+          <View style={styles.itemCard}>
             <Pressable
-              onPress={() =>
-                toggleItem(item.productId, item.variant?.id)
-              }
-              className={`mr-3 h-12 w-12 items-center justify-center rounded-md border ${
-                item.selected
-                  ? 'border-black bg-black'
-                  : 'border-slate-300'
-              }`}>
-              {item.selected && (
-                <Ionicons name="checkmark" size={17} color="white" />
-              )}
+              onPress={() => toggleItem(item.productId, item.variant?.id)}
+              style={[styles.itemCheck, item.selected ? styles.itemCheckActive : styles.itemCheckInactive]}>
+              {item.selected ? <Ionicons name="checkmark" size={16} color="#FFFFFF" /> : null}
             </Pressable>
-            <Image
-              source={{ uri: item.image }}
-              className="h-24 w-24 rounded-xl"
-            />
-            <View className="ml-3 flex-1">
-              <Text numberOfLines={2} className="font-semibold text-slate-800">
-                {item.title}
-              </Text>
-              {item.variant && (
-                <Text className="mt-1 text-xs text-slate-500">
-                  {item.variant.label}: {item.variant.value}
-                </Text>
-              )}
-              <Text className="mt-2 font-black text-[#C82027]">
-                GH₵{item.price.toFixed(2)}
-              </Text>
-              <View className="mt-2 flex-row items-center justify-between">
-                <View className="flex-row items-center rounded-lg bg-slate-100">
-                  <Pressable
-                    onPress={() =>
-                      setQuantity(
-                        item.productId,
-                        item.quantity - 1,
-                        item.variant?.id,
-                      )
-                    }
-                    className="h-12 w-12 items-center justify-center">
-                    <Ionicons name="remove" size={17} color="#334155" />
-                  </Pressable>
-                  <Text className="w-8 text-center font-bold text-slate-800">
-                    {item.quantity}
-                  </Text>
-                  <Pressable
-                    onPress={() =>
-                      setQuantity(
-                        item.productId,
-                        item.quantity + 1,
-                        item.variant?.id,
-                      )
-                    }
-                    className="h-12 w-12 items-center justify-center">
-                    <Ionicons name="add" size={17} color="#334155" />
-                  </Pressable>
+            <Image source={{ uri: item.image }} style={styles.itemImage} />
+            <View style={styles.itemDetails}>
+              <View style={styles.itemTitleRow}>
+                <View style={styles.itemTitleBlock}>
+                  <Text numberOfLines={2} style={styles.itemTitle}>{item.title}</Text>
+                  {item.variant ? (
+                    <Text style={styles.variantText}>{item.variant.label}: {item.variant.value}</Text>
+                  ) : null}
                 </View>
                 <Pressable
-                  onPress={() =>
-                    removeItem(item.productId, item.variant?.id)
-                  }
-                  className="h-12 w-12 items-center justify-center">
-                  <Ionicons name="trash-outline" size={19} color="#94a3b8" />
+                  onPress={() => removeItem(item.productId, item.variant?.id)}
+                  style={styles.trashButton}>
+                  <Ionicons name="trash-outline" size={20} color="#94A3B8" />
+                </Pressable>
+              </View>
+              <Text style={styles.itemPrice}>GH₵{item.price.toFixed(2)}</Text>
+              <View style={styles.quantityRow}>
+                <Pressable
+                  onPress={() => setQuantity(item.productId, item.quantity - 1, item.variant?.id)}
+                  style={styles.quantityButton}>
+                  <Ionicons name="remove" size={18} color="#334155" />
+                </Pressable>
+                <Text style={styles.quantityText}>{item.quantity}</Text>
+                <Pressable
+                  onPress={() => setQuantity(item.productId, item.quantity + 1, item.variant?.id)}
+                  style={styles.quantityButton}>
+                  <Ionicons name="add" size={18} color="#334155" />
                 </Pressable>
               </View>
             </View>
@@ -315,3 +250,62 @@ export default function CartScreen() {
     </SafeAreaView>
   );
 }
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: '#F4F4F4' },
+  listContent: { paddingBottom: 100 },
+  headerContent: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12 },
+  headerRow: { height: 56, flexDirection: 'row', alignItems: 'center' },
+  headerButton: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  checkButton: { width: 48, height: 48, marginHorizontal: 4, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  checkButtonActive: { backgroundColor: '#111827' },
+  checkButtonInactive: { borderWidth: 2, borderColor: '#94A3B8', backgroundColor: '#FFFFFF' },
+  cartTitle: { flex: 1, fontSize: 20, fontWeight: '900', color: '#0F172A' },
+  shippingBanner: { minHeight: 48, marginTop: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderRadius: 12, backgroundColor: '#FFF5EE', paddingHorizontal: 12 },
+  shippingBannerLeft: { flexDirection: 'row', alignItems: 'center' },
+  shippingBannerText: { marginLeft: 8, fontSize: 13, fontWeight: '700', color: '#1E293B' },
+  limitedText: { fontSize: 10, fontWeight: '800', color: '#C82027' },
+  progressCard: { marginTop: 12, borderRadius: 16, backgroundColor: '#FFFFFF', padding: 16 },
+  progressLabels: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  progressTitle: { fontSize: 13, fontWeight: '700', color: '#475569' },
+  progressValue: { fontSize: 12, fontWeight: '800', color: '#C82027' },
+  progressTrack: { height: 8, marginTop: 12, overflow: 'hidden', borderRadius: 4, backgroundColor: '#E2E8F0' },
+  progressFill: { height: 8, borderRadius: 4, backgroundColor: '#138808' },
+  promoCard: { marginTop: 12, borderRadius: 16, backgroundColor: '#FFFFFF', padding: 16 },
+  promoTitle: { fontSize: 14, fontWeight: '800', color: '#0F172A' },
+  promoRow: { height: 48, marginTop: 12, flexDirection: 'row' },
+  promoInput: { flex: 1, borderWidth: 1, borderColor: '#E2E8F0', borderTopLeftRadius: 10, borderBottomLeftRadius: 10, backgroundColor: '#F8FAFC', paddingHorizontal: 12, color: '#0F172A' },
+  applyButton: { width: 88, alignItems: 'center', justifyContent: 'center', borderTopRightRadius: 10, borderBottomRightRadius: 10, backgroundColor: '#111827' },
+  applyText: { color: '#FFFFFF', fontWeight: '800' },
+  errorText: { marginTop: 8, fontSize: 12, color: '#C82027' },
+  couponSuccess: { marginTop: 8, fontSize: 12, fontWeight: '700', color: '#138808' },
+  stickyFooter: { position: 'absolute', left: 0, right: 0, bottom: 64, minHeight: 116, flexDirection: 'row', alignItems: 'center', borderTopWidth: 1, borderTopColor: '#E5E7EB', backgroundColor: '#FFFFFF', paddingHorizontal: 16, paddingVertical: 10 },
+  totalBlock: { flex: 1, marginRight: 12 },
+  totalLine: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  totalLabel: { fontSize: 12, color: '#64748B' },
+  totalValue: { fontSize: 13, fontWeight: '700', color: '#1E293B' },
+  discountValue: { fontSize: 13, fontWeight: '700', color: '#138808' },
+  grandTotalLine: { marginTop: 4, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  grandTotalLabel: { fontSize: 15, fontWeight: '900', color: '#0F172A' },
+  grandTotalValue: { fontSize: 16, fontWeight: '900', color: '#C82027' },
+  checkoutButton: { height: 52, minWidth: 132, alignItems: 'center', justifyContent: 'center', borderRadius: 26, backgroundColor: '#FB7701', paddingHorizontal: 18 },
+  checkoutDisabled: { backgroundColor: '#CBD5E1' },
+  checkoutText: { color: '#FFFFFF', fontWeight: '900' },
+  emptyState: { alignItems: 'center', paddingVertical: 80 },
+  emptyText: { marginTop: 16, fontSize: 18, fontWeight: '900', color: '#0F172A' },
+  itemCard: { minHeight: 136, marginHorizontal: 16, marginBottom: 12, flexDirection: 'row', borderRadius: 16, backgroundColor: '#FFFFFF', padding: 12 },
+  itemCheck: { width: 48, height: 48, marginRight: 8, alignItems: 'center', justifyContent: 'center', borderRadius: 24 },
+  itemCheckActive: { backgroundColor: '#111827' },
+  itemCheckInactive: { borderWidth: 2, borderColor: '#CBD5E1', backgroundColor: '#FFFFFF' },
+  itemImage: { width: 96, height: 112, borderRadius: 12, backgroundColor: '#F1F5F9' },
+  itemDetails: { flex: 1, marginLeft: 12 },
+  itemTitleRow: { minHeight: 54, flexDirection: 'row', justifyContent: 'space-between' },
+  itemTitleBlock: { flex: 1, paddingRight: 8 },
+  itemTitle: { fontSize: 14, fontWeight: '700', color: '#1E293B' },
+  variantText: { marginTop: 4, fontSize: 11, color: '#64748B' },
+  trashButton: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  itemPrice: { marginTop: 4, fontSize: 16, fontWeight: '900', color: '#C82027' },
+  quantityRow: { height: 40, marginTop: 8, flexDirection: 'row', alignSelf: 'flex-end', alignItems: 'center', borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 8, backgroundColor: '#FFFFFF' },
+  quantityButton: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
+  quantityText: { width: 32, textAlign: 'center', fontSize: 13, fontWeight: '800', color: '#0F172A' },
+});
