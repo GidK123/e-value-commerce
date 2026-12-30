@@ -87,14 +87,47 @@ function ProductEditor({
       return uri;
     }
 
-    const response = await fetch(uri);
-    const blob = await response.blob();
-    const storageReference = ref(
-      storage,
-      `products/${Date.now()}-${Math.random().toString(36).slice(2)}.jpg`,
-    );
-    await uploadBytes(storageReference, blob);
-    return getDownloadURL(storageReference);
+    let blob: Blob | null = null;
+
+    try {
+      blob = await new Promise<Blob>((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.onload = () => resolve(xhr.response as Blob);
+        xhr.onerror = () => reject(new Error('Unable to read the selected image.'));
+        xhr.responseType = 'blob';
+        xhr.open('GET', uri, true);
+        xhr.send(null);
+      });
+
+      const storageReference = ref(
+        storage,
+        `products/${Date.now()}-${Math.random().toString(36).slice(2)}.jpg`,
+      );
+      await uploadBytes(storageReference, blob, {
+        contentType: 'image/jpeg',
+      });
+      return await getDownloadURL(storageReference);
+    } catch (uploadError: unknown) {
+      const firebaseError = uploadError as {
+        code?: string;
+        message?: string;
+        serverResponse?: string;
+      };
+      console.error('[Firebase Storage upload]', {
+        code: firebaseError.code,
+        message: firebaseError.message,
+        serverResponse: firebaseError.serverResponse,
+      });
+      throw new Error(
+        firebaseError.message ||
+          'Image upload failed. Verify Firebase Storage is enabled and Storage Security Rules allow authenticated admin writes.',
+      );
+    } finally {
+      if (blob) {
+        const closeableBlob = blob as Blob & { close?: () => void };
+        closeableBlob.close?.();
+      }
+    }
   }
 
   async function saveProduct() {
@@ -154,10 +187,12 @@ function ProductEditor({
 
       onClose();
     } catch (saveError: unknown) {
-      setError(
+      const message =
         saveError instanceof Error
           ? saveError.message
-          : 'Product save failed.',
+          : 'Product save failed.';
+      setError(
+        `${message} Verify Firebase Storage is enabled and Storage Security Rules allow authenticated admin writes.`,
       );
     } finally {
       setSaving(false);
@@ -169,74 +204,136 @@ function ProductEditor({
       visible={visible}
       animationType="slide"
       onRequestClose={onClose}>
-      <SafeAreaView edges={['top', 'bottom']} className="flex-1 bg-slate-50">
-        <View className="flex-row items-center justify-between px-4 py-3">
-          <Text className="text-xl font-black text-slate-900">
+      <SafeAreaView edges={['top', 'bottom']} style={styles.editorScreen}>
+        <View style={styles.editorHeader}>
+          <Text style={styles.editorHeaderTitle}>
             {product ? 'Edit Product' : 'Add Product'}
           </Text>
-          <Pressable onPress={onClose}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Close"
+            onPress={onClose}
+            style={({ pressed }) => [
+              styles.editorCloseButton,
+              pressed && styles.editorClosePressed,
+            ]}>
             <Ionicons name="close" size={24} color="#64748b" />
           </Pressable>
         </View>
-        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 32 }}>
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.editorScrollContent}>
           <Pressable
             onPress={pickImage}
-            className="h-44 items-center justify-center overflow-hidden rounded-2xl bg-slate-200">
+            style={({ pressed }) => [
+              styles.editorImagePicker,
+              pressed && styles.editorImagePickerPressed,
+            ]}>
             {imageUri ? (
               <Image
                 source={{ uri: imageUri }}
                 resizeMode="cover"
-                className="h-full w-full"
+                style={styles.editorImagePreview}
               />
             ) : (
               <>
-                <Ionicons name="camera-outline" size={34} color="#64748b" />
-                <Text className="mt-2 font-semibold text-slate-600">
-                  Select product image
+                <View style={styles.editorAddPhotoIcon}>
+                  <Ionicons name="add" size={24} color="#FB7701" />
+                </View>
+                <Text style={styles.editorAddPhotoText}>
+                  Add Photo
                 </Text>
               </>
             )}
           </Pressable>
 
-          {[
-            ['title', 'Title', title, setTitle],
-            ['description', 'Description', description, setDescription],
-            ['price', 'Price', price, setPrice],
-            ['originalPrice', 'Original price', originalPrice, setOriginalPrice],
-            ['stock', 'Stock', stock, setStock],
-            ['category', 'Category', category, setCategory],
-          ].map(([field, placeholder, value, setter]) => (
+          <View style={styles.editorField}>
+            <Text style={styles.editorLabel}>Product Name</Text>
             <TextInput
-              key={field as string}
-              value={value as string}
-              onChangeText={setter as (text: string) => void}
-              placeholder={placeholder as string}
-              keyboardType={
-                field === 'price' ||
-                field === 'originalPrice' ||
-                field === 'stock'
-                  ? 'numeric'
-                  : 'default'
-              }
-              multiline={field === 'description'}
-              className="mt-3 rounded-xl bg-white px-4 py-3 text-slate-900"
+              value={title}
+              onChangeText={setTitle}
+              placeholder="Enter product name"
+              style={styles.editorInput}
             />
-          ))}
+          </View>
+
+          <View style={styles.editorField}>
+            <Text style={styles.editorLabel}>Description</Text>
+            <TextInput
+              value={description}
+              onChangeText={setDescription}
+              placeholder="Enter product description"
+              multiline
+              textAlignVertical="top"
+              style={[styles.editorInput, styles.editorDescriptionInput]}
+            />
+          </View>
+
+          <View style={styles.editorPriceRow}>
+            <View style={styles.editorPriceField}>
+              <Text style={styles.editorLabel}>Sale Price (GH₵)</Text>
+              <TextInput
+                value={price}
+                onChangeText={setPrice}
+                placeholder="0.00"
+                keyboardType="decimal-pad"
+                style={styles.editorInput}
+              />
+            </View>
+            <View style={styles.editorPriceField}>
+              <Text style={styles.editorLabel}>Original Price (GH₵)</Text>
+              <TextInput
+                value={originalPrice}
+                onChangeText={setOriginalPrice}
+                placeholder="0.00"
+                keyboardType="decimal-pad"
+                style={styles.editorInput}
+              />
+            </View>
+          </View>
+
+          <View style={styles.editorField}>
+            <Text style={styles.editorLabel}>Stock</Text>
+            <TextInput
+              value={stock}
+              onChangeText={setStock}
+              placeholder="0"
+              keyboardType="number-pad"
+              style={styles.editorInput}
+            />
+          </View>
+
+          <View style={styles.editorField}>
+            <Text style={styles.editorLabel}>Category</Text>
+            <TextInput
+              value={category}
+              onChangeText={setCategory}
+              placeholder="Category"
+              style={styles.editorInput}
+            />
+          </View>
 
           {error.length > 0 && (
-            <Text className="mt-3 text-sm text-rose-600">{error}</Text>
+            <Text style={styles.editorError}>{error}</Text>
           )}
+        </ScrollView>
+
+        <View style={styles.editorFooter}>
           <Pressable
             disabled={saving}
             onPress={saveProduct}
-            className="mt-5 items-center rounded-xl bg-rose-600 py-4">
+            style={({ pressed }) => [
+              styles.editorSaveButton,
+              pressed && !saving && styles.editorSaveButtonPressed,
+              saving && styles.editorSaveButtonDisabled,
+            ]}>
             {saving ? (
-              <ActivityIndicator color="white" />
+              <ActivityIndicator color="#FFFFFF" />
             ) : (
-              <Text className="font-bold text-white">Save Product</Text>
+              <Text style={styles.editorSaveButtonText}>Save Product</Text>
             )}
           </Pressable>
-        </ScrollView>
+        </View>
       </SafeAreaView>
     </Modal>
   );
@@ -710,5 +807,141 @@ const styles = StyleSheet.create({
   navLabelActive: {
     fontWeight: '900',
     color: '#C82027',
+  },
+  editorScreen: {
+    flex: 1,
+    backgroundColor: '#F8FAFC',
+  },
+  editorHeader: {
+    minHeight: 64,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderBottomWidth: 1,
+    borderBottomColor: '#E5E7EB',
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 16,
+  },
+  editorHeaderTitle: {
+    fontSize: 20,
+    fontWeight: '900',
+    color: '#0F172A',
+  },
+  editorCloseButton: {
+    minWidth: 44,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 22,
+  },
+  editorClosePressed: {
+    backgroundColor: '#F1F5F9',
+  },
+  editorScrollContent: {
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    paddingBottom: 100,
+  },
+  editorImagePicker: {
+    height: 176,
+    marginBottom: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: '#CBD5E1',
+    borderRadius: 16,
+    backgroundColor: '#FFFFFF',
+  },
+  editorImagePickerPressed: {
+    backgroundColor: '#FFF7F2',
+  },
+  editorImagePreview: {
+    width: '100%',
+    height: '100%',
+  },
+  editorAddPhotoIcon: {
+    width: 48,
+    height: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 24,
+    backgroundColor: '#FFF1E6',
+  },
+  editorAddPhotoText: {
+    marginTop: 8,
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#FB7701',
+  },
+  editorField: {
+    marginBottom: 14,
+  },
+  editorLabel: {
+    marginBottom: 7,
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#334155',
+  },
+  editorInput: {
+    width: '100%',
+    height: 48,
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    borderRadius: 10,
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 14,
+    fontSize: 15,
+    color: '#0F172A',
+  },
+  editorDescriptionInput: {
+    height: 112,
+    paddingTop: 12,
+  },
+  editorPriceRow: {
+    marginBottom: 14,
+    flexDirection: 'row',
+    gap: 12,
+  },
+  editorPriceField: {
+    flex: 1,
+  },
+  editorError: {
+    marginTop: 2,
+    fontSize: 13,
+    lineHeight: 19,
+    color: '#C82027',
+  },
+  editorFooter: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    borderTopWidth: 1,
+    borderTopColor: '#E5E7EB',
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    paddingBottom: 12,
+  },
+  editorSaveButton: {
+    width: '100%',
+    height: 52,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 12,
+    backgroundColor: '#FB7701',
+  },
+  editorSaveButtonPressed: {
+    backgroundColor: '#D95F00',
+  },
+  editorSaveButtonDisabled: {
+    opacity: 0.75,
+  },
+  editorSaveButtonText: {
+    fontSize: 16,
+    fontWeight: '900',
+    color: '#FFFFFF',
   },
 });
