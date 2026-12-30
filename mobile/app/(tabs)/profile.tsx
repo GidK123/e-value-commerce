@@ -1,11 +1,31 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter, type Href } from 'expo-router';
 import { signOut } from 'firebase/auth';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/contexts/AuthContext';
 import { auth } from '@/lib/firebase';
+
+const menuItems = [
+  ['Your orders', 'receipt-outline', '/(tabs)/orders'],
+  ['Messages', 'chatbubble-outline', '/settings'],
+  ['Reviews', 'star-outline', '/addresses'],
+] as const;
+
+const quickActions = [
+  ['History', 'time-outline'],
+  ['Play & Earn', 'game-controller-outline'],
+  ['Addresses', 'location-outline'],
+  ['Following', 'heart-outline'],
+] as const;
 
 export default function ProfileScreen() {
   const router = useRouter();
@@ -13,29 +33,27 @@ export default function ProfileScreen() {
 
   if (loading) {
     return (
-      <SafeAreaView className="flex-1 items-center justify-center bg-slate-50">
-        <ActivityIndicator size="large" color="#e11d48" />
+      <SafeAreaView style={styles.centered}>
+        <ActivityIndicator size="large" color="#FB7701" />
       </SafeAreaView>
     );
   }
 
   if (!user) {
     return (
-      <SafeAreaView edges={['top']} className="flex-1 bg-slate-50">
-        <View className="flex-1 items-center justify-center px-8">
-          <View className="h-20 w-20 items-center justify-center rounded-full bg-rose-100">
-            <Ionicons name="person" size={38} color="#e11d48" />
+      <SafeAreaView edges={['top']} style={styles.screen}>
+        <View style={styles.signedOut}>
+          <View style={styles.avatarLarge}>
+            <Ionicons name="person" size={38} color="#FB7701" />
           </View>
-          <Text className="mt-5 text-xl font-black text-slate-900">
-            Welcome
-          </Text>
-          <Text className="mt-2 text-center text-sm text-slate-500">
+          <Text style={styles.signedOutTitle}>Welcome</Text>
+          <Text style={styles.signedOutText}>
             Sign in to manage your account and orders.
           </Text>
           <Pressable
             onPress={() => router.push('/auth')}
-            className="mt-5 rounded-xl bg-rose-600 px-8 py-4">
-            <Text className="font-bold text-white">Sign In</Text>
+            style={styles.signInButton}>
+            <Text style={styles.signInText}>Sign In</Text>
           </Pressable>
         </View>
       </SafeAreaView>
@@ -43,108 +61,366 @@ export default function ProfileScreen() {
   }
 
   return (
-    <SafeAreaView edges={['top']} className="flex-1 bg-slate-50">
-      <ScrollView contentContainerStyle={{ paddingBottom: 30 }}>
-      <View className="bg-white px-4 pb-4 pt-5">
-        <View className="flex-row items-center">
-          <View className="h-16 w-16 items-center justify-center rounded-full bg-[#FFF5EE]">
-            <Ionicons name="person" size={34} color="#FB7701" />
+    <SafeAreaView edges={['top']} style={styles.screen}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scrollContent}>
+        <View style={styles.profileHeader}>
+          <View style={styles.identityRow}>
+            <View style={styles.avatar}>
+              <Ionicons name="person" size={34} color="#FB7701" />
+            </View>
+            <View style={styles.identity}>
+              <Text numberOfLines={1} style={styles.userName}>
+                {user.displayName || 'Customer'}
+              </Text>
+              <Text numberOfLines={1} style={styles.userEmail}>
+                {user.email}
+              </Text>
+            </View>
+            <View style={styles.headerActions}>
+              <Pressable
+                accessibilityLabel="Support"
+                style={styles.iconButton}>
+                <Ionicons name="headset-outline" size={21} color="#111827" />
+              </Pressable>
+              <Pressable
+                accessibilityLabel="Settings"
+                onPress={() => router.push('/settings')}
+                style={styles.iconButton}>
+                <Ionicons name="settings-outline" size={21} color="#111827" />
+              </Pressable>
+              {role === 'admin' ? (
+                <Pressable
+                  accessibilityLabel="Open Admin Dashboard"
+                  onPress={() => router.push('/admin')}
+                  style={[styles.iconButton, styles.adminButton]}>
+                  <Ionicons name="shield-outline" size={21} color="#FB7701" />
+                </Pressable>
+              ) : null}
+            </View>
           </View>
-          <View className="ml-3 flex-1">
-            <Text className="text-xl font-black text-slate-900">{user.displayName || 'Customer'}</Text>
-            <Text className="mt-1 text-xs text-slate-500">{user.email}</Text>
-          </View>
-          <Pressable className="mr-1 h-12 w-12 items-center justify-center rounded-full border border-slate-200">
-            <Ionicons name="headset-outline" size={21} color="#111827" />
-          </Pressable>
-          <Pressable onPress={() => router.push('/settings')} className="relative h-12 w-12 items-center justify-center rounded-full border border-slate-200">
-            <Ionicons name="settings-outline" size={21} color="#111827" />
-            <View className="absolute right-1 top-1 h-2 w-2 rounded-full bg-[#FB7701]" />
-          </Pressable>
-          {role === 'admin' && (
-            <Pressable
-              accessibilityLabel="Open Admin Dashboard"
-              onPress={() => router.push('/admin')}
-              className="ml-1 h-12 w-12 items-center justify-center rounded-full bg-[#FFF5EE] border border-[#FB7701]">
-              <Ionicons name="shield-outline" size={21} color="#FB7701" />
-            </Pressable>
-          )}
-        </View>
-        <View className="mt-5 flex-row rounded-xl bg-[#FFF5EE] py-4">
-          <View className="flex-1 items-center border-r border-slate-200">
-            <Text className="text-lg font-black text-slate-900">GH₵0.00</Text>
-            <Text className="mt-1 text-xs text-slate-500">Credit balance</Text>
-          </View>
-          <View className="flex-1 items-center">
-            <Text className="text-lg font-black text-slate-900">2</Text>
-            <Text className="mt-1 text-xs text-slate-500">Coupons & offers</Text>
-          </View>
-        </View>
-      </View>
 
-        <View className="mt-3 bg-white">
-          {([
-            { label: 'Your orders', icon: 'receipt-outline', route: '/(tabs)/orders' },
-            { label: 'Messages', icon: 'chatbubble-outline', route: '/settings' },
-            { label: 'Reviews', icon: 'star-outline', route: '/addresses' },
-          ] as { label: string; icon: string; route: Href }[]).map((item) => (
-            <Pressable
-              key={item.label}
-              onPress={() => router.push(item.route)}
-              className="min-h-[56px] flex-row items-center justify-between border-b border-slate-100 px-4 py-2">
-              <Ionicons name={item.icon as keyof typeof Ionicons.glyphMap} size={22} color="#334155" />
-              <Text className="ml-3 flex-1 font-semibold text-slate-800">{item.label}</Text>
-              {item.label === 'Messages' && <View className="mr-2 rounded-full bg-[#C82027] px-2 py-0.5"><Text className="text-[10px] font-bold text-white">3</Text></View>}
-              <Ionicons name="chevron-forward" size={20} color="#94a3b8" />
-            </Pressable>
-          ))}
+          <View style={styles.statsRow}>
+            <View style={styles.statItem}>
+              <Text style={styles.statValue}>GH₵0.00</Text>
+              <Text style={styles.statLabel}>Credit balance</Text>
+            </View>
+            <View style={styles.statDivider} />
+            <View style={styles.statItem}>
+              <Text style={styles.statValue}>2</Text>
+              <Text style={styles.statLabel}>Coupons & offers</Text>
+            </View>
+          </View>
         </View>
 
-        <View className="mt-3 flex-row bg-white py-4">
-          {[
-            ['History', 'time-outline'],
-            ['Play & Earn', 'game-controller-outline'],
-            ['Addresses', 'location-outline'],
-            ['Following', 'heart-outline'],
-          ].map(([label, icon]) => (
-            <Pressable key={label} onPress={() => label === 'Addresses' && router.push('/addresses')} className="min-h-[48px] flex-1 items-center justify-center">
-              <View className="h-12 w-12 items-center justify-center rounded-full bg-[#FFF5EE]">
-                <Ionicons name={icon as keyof typeof Ionicons.glyphMap} size={21} color="#FB7701" />
+        <View style={styles.menuCard}>
+          {menuItems.map(([label, icon, route]) => (
+            <Pressable
+              key={label}
+              onPress={() => router.push(route as Href)}
+              style={styles.menuRow}>
+              <View style={styles.menuLeft}>
+                <Ionicons name={icon} size={22} color="#334155" />
+                <Text style={styles.menuLabel}>{label}</Text>
               </View>
-              <Text className="mt-2 text-[10px] font-semibold text-slate-700">{label}</Text>
+              {label === 'Messages' ? (
+                <View style={styles.messageBadge}>
+                  <Text style={styles.messageBadgeText}>3</Text>
+                </View>
+              ) : null}
+              <Ionicons name="chevron-forward" size={20} color="#94A3B8" />
             </Pressable>
           ))}
         </View>
-        <View className="mt-3 bg-white px-3 py-4">
-          <Text className="mb-3 text-base font-black text-slate-900">Recommended for you</Text>
-          <View className="flex-row flex-wrap">
+
+        <View style={styles.quickActionsCard}>
+          {quickActions.map(([label, icon]) => (
+            <Pressable
+              key={label}
+              onPress={() => {
+                if (label === 'Addresses') {
+                  router.push('/addresses');
+                }
+              }}
+              style={styles.quickAction}>
+              <View style={styles.quickActionIcon}>
+                <Ionicons name={icon} size={21} color="#FB7701" />
+              </View>
+              <Text numberOfLines={1} style={styles.quickActionLabel}>
+                {label}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+
+        <View style={styles.recommendedCard}>
+          <Text style={styles.recommendedTitle}>Recommended for you</Text>
+          <View style={styles.productGrid}>
             {Array.from({ length: 4 }).map((_, index) => (
-              <View key={index} className="mb-3 w-1/2 px-1.5">
-                <View className="rounded-xl border border-slate-100 p-2">
-                  <View className="h-32 items-center justify-center rounded-lg bg-[#FFF7F2]">
-                    <Ionicons name="bag-outline" size={42} color="#FB7701" />
-                  </View>
-                  <View className="mt-2 flex-row items-center">
-                    <Ionicons name="star" size={12} color="#F59E0B" />
-                    <Text className="ml-1 text-[10px] text-slate-500">4.8 · 2.5K+ sold</Text>
-                  </View>
-                  <View className="mt-2 flex-row items-center justify-between">
-                    <Text className="font-black text-[#C82027]">GH₵43.71</Text>
-                    <Pressable className="h-12 w-12 items-center justify-center rounded-full border border-[#FB7701] bg-[#FFF1E6]">
-                      <Ionicons name="add" size={18} color="#138808" />
-                    </Pressable>
-                  </View>
+              <View key={index} style={styles.productCard}>
+                <View style={styles.productImage}>
+                  <Ionicons name="bag-outline" size={42} color="#FB7701" />
+                </View>
+                <View style={styles.ratingRow}>
+                  <Ionicons name="star" size={12} color="#F59E0B" />
+                  <Text style={styles.ratingText}>4.8 · 2.5K+ sold</Text>
+                </View>
+                <View style={styles.priceRow}>
+                  <Text style={styles.productPrice}>GH₵43.71</Text>
+                  <Pressable
+                    accessibilityLabel="Add product to cart"
+                    style={styles.addButton}>
+                    <Ionicons name="add" size={18} color="#FB7701" />
+                  </Pressable>
                 </View>
               </View>
             ))}
           </View>
         </View>
+
         <Pressable
           onPress={() => signOut(auth)}
-          className="mx-4 mt-5 min-h-[48px] items-center justify-center rounded-xl border border-slate-200 bg-white px-4">
-          <Text className="font-bold text-[#C82027]">Sign Out</Text>
+          style={styles.signOutButton}>
+          <Text style={styles.signOutText}>Sign Out</Text>
         </Pressable>
       </ScrollView>
     </SafeAreaView>
   );
 }
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: '#F4F4F4' },
+  centered: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#F4F4F4',
+  },
+  signedOut: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 32,
+  },
+  avatarLarge: {
+    width: 80,
+    height: 80,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 40,
+    backgroundColor: '#FFF5EE',
+  },
+  signedOutTitle: {
+    marginTop: 20,
+    fontSize: 20,
+    fontWeight: '900',
+    color: '#0F172A',
+  },
+  signedOutText: {
+    marginTop: 8,
+    textAlign: 'center',
+    fontSize: 14,
+    color: '#64748B',
+  },
+  signInButton: {
+    height: 48,
+    marginTop: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 12,
+    backgroundColor: '#C82027',
+    paddingHorizontal: 32,
+  },
+  signInText: { color: '#FFFFFF', fontWeight: '800' },
+  scrollContent: { paddingBottom: 30 },
+  profileHeader: {
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    paddingBottom: 16,
+  },
+  identityRow: {
+    minHeight: 64,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  avatar: {
+    width: 64,
+    height: 64,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 32,
+    backgroundColor: '#FFF5EE',
+  },
+  identity: { flex: 1, marginHorizontal: 12 },
+  userName: { fontSize: 19, fontWeight: '900', color: '#0F172A' },
+  userEmail: { marginTop: 4, fontSize: 12, color: '#64748B' },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  iconButton: {
+    width: 48,
+    height: 48,
+    marginLeft: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    borderRadius: 24,
+  },
+  adminButton: {
+    borderColor: '#FB7701',
+    backgroundColor: '#FFF5EE',
+  },
+  statsRow: {
+    height: 72,
+    marginTop: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 12,
+    backgroundColor: '#FFF5EE',
+  },
+  statItem: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  statDivider: { width: 1, height: 36, backgroundColor: '#CBD5E1' },
+  statValue: { fontSize: 17, fontWeight: '900', color: '#0F172A' },
+  statLabel: { marginTop: 4, fontSize: 12, color: '#64748B' },
+  menuCard: {
+    marginTop: 12,
+    borderRadius: 12,
+    overflow: 'hidden',
+    backgroundColor: '#FFFFFF',
+  },
+  menuRow: {
+    height: 56,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderBottomWidth: 1,
+    borderBottomColor: '#F0F0F0',
+    paddingHorizontal: 16,
+  },
+  menuLeft: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  menuLabel: {
+    marginLeft: 12,
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#1E293B',
+  },
+  messageBadge: {
+    minWidth: 24,
+    height: 24,
+    marginRight: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 12,
+    backgroundColor: '#C82027',
+    paddingHorizontal: 6,
+  },
+  messageBadgeText: { color: '#FFFFFF', fontSize: 10, fontWeight: '800' },
+  quickActionsCard: {
+    height: 92,
+    marginTop: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 12,
+    backgroundColor: '#FFFFFF',
+  },
+  quickAction: {
+    flex: 1,
+    height: 72,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  quickActionIcon: {
+    width: 48,
+    height: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 24,
+    backgroundColor: '#FFF5EE',
+  },
+  quickActionLabel: {
+    marginTop: 4,
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#334155',
+  },
+  recommendedCard: {
+    marginTop: 12,
+    borderRadius: 12,
+    backgroundColor: '#FFFFFF',
+    padding: 12,
+  },
+  recommendedTitle: {
+    marginBottom: 12,
+    fontSize: 16,
+    fontWeight: '900',
+    color: '#0F172A',
+  },
+  productGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+  },
+  productCard: {
+    width: '48%',
+    marginBottom: 12,
+    marginHorizontal: '1%',
+    borderWidth: 1,
+    borderColor: '#F1F5F9',
+    borderRadius: 12,
+    backgroundColor: '#FFFFFF',
+    padding: 8,
+  },
+  productImage: {
+    height: 128,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 8,
+    backgroundColor: '#FFF7F2',
+  },
+  ratingRow: {
+    height: 28,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  ratingText: { marginLeft: 4, fontSize: 10, color: '#64748B' },
+  priceRow: {
+    height: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  productPrice: { fontSize: 14, fontWeight: '900', color: '#C82027' },
+  addButton: {
+    width: 48,
+    height: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: '#FB7701',
+    borderRadius: 24,
+    backgroundColor: '#FFF1E6',
+  },
+  signOutButton: {
+    height: 48,
+    marginHorizontal: 16,
+    marginTop: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    borderRadius: 12,
+    backgroundColor: '#FFFFFF',
+  },
+  signOutText: { fontWeight: '800', color: '#C82027' },
+});
