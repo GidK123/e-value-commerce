@@ -44,7 +44,7 @@ const sampleProducts = titles.map((title, index) => {
   );
 
   return {
-    id: `product-${String(index + 1).padStart(2, '0')}`,
+    id: `product-${index + 1}`,
     title,
     description:
       'A practical, well-reviewed everyday product selected for the demo catalog.',

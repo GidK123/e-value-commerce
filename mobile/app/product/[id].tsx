@@ -1,7 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { doc, getDoc } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -17,8 +16,6 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { FlashDealTimer } from '@/components/home/FlashDealTimer';
-import { PRODUCTS } from '@/constants/homeData';
-import { db } from '@/lib/firebase';
 import { useCartStore } from '@/store/cartStore';
 
 import type { Product } from '../../../shared/types';
@@ -63,30 +60,25 @@ export default function ProductDetailScreen() {
 
     async function loadProduct() {
       try {
-        const snapshot = await getDoc(doc(db, 'products', id));
-
         if (cancelled) {
           return;
         }
 
-        if (snapshot.exists()) {
-          const data = snapshot.data() as Omit<Product, 'id'>;
-          setProduct({
-            id: snapshot.id,
-            ...data,
-            variants: data.variants ?? [],
-            soldCount: data.soldCount ?? 0,
-            rating: data.rating ?? 0,
-            reviewCount: data.reviewCount ?? 0,
-            discountPercent: data.discountPercent ?? 0,
-            isFlashDeal: data.isFlashDeal ?? false,
-          });
-        } else {
-          setProduct(PRODUCTS.find((item) => item.id === id) ?? null);
+        const apiUrl = process.env.EXPO_PUBLIC_API_URL;
+        if (!apiUrl) {
+          throw new Error('API configuration is incomplete.');
         }
+
+        const response = await fetch(`${apiUrl}/api/products`);
+        if (!response.ok) {
+          throw new Error(`Unable to load products (${response.status}).`);
+        }
+
+        const products = (await response.json()) as Product[];
+        setProduct(products.find((item) => item.id === id) ?? null);
       } catch {
         if (!cancelled) {
-          setProduct(PRODUCTS.find((item) => item.id === id) ?? null);
+          setProduct(null);
         }
       } finally {
         if (!cancelled) {

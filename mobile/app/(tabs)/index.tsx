@@ -1,4 +1,3 @@
-import { collection, onSnapshot } from 'firebase/firestore';
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Image, ScrollView, Text, View } from 'react-native';
@@ -9,8 +8,7 @@ import { FlashDealTimer } from '@/components/home/FlashDealTimer';
 import { HeroBanner } from '@/components/home/HeroBanner';
 import { ProductGrid } from '@/components/home/ProductGrid';
 import { SearchBar } from '@/components/home/SearchBar';
-import { CATEGORIES, PRODUCTS, PROMOS } from '@/constants/homeData';
-import { db } from '@/lib/firebase';
+import { CATEGORIES, PROMOS } from '@/constants/homeData';
 
 import type { Product } from '../../../shared/types';
 
@@ -25,34 +23,42 @@ export default function HomeScreen() {
   );
 
   useEffect(
-    () =>
-      onSnapshot(
-        collection(db, 'products'),
-        (snapshot) => {
-          const nextProducts = snapshot.docs.map((document) => {
-            const data = document.data() as Omit<Product, 'id'>;
-            return {
-              id: document.id,
-              ...data,
-              variants: data.variants ?? [],
-              soldCount: data.soldCount ?? 0,
-              rating: data.rating ?? 0,
-              reviewCount: data.reviewCount ?? 0,
-              discountPercent: data.discountPercent ?? 0,
-              isFlashDeal: data.isFlashDeal ?? false,
-            };
-          });
+    () => {
+      let cancelled = false;
 
-          setFirestoreProducts(
-            nextProducts.length > 0 ? nextProducts : PRODUCTS,
-          );
-          setLoading(false);
-        },
-        () => {
-          setFirestoreProducts(PRODUCTS);
-          setLoading(false);
-        },
-      ),
+      async function loadProducts() {
+        try {
+          const apiUrl = process.env.EXPO_PUBLIC_API_URL;
+          if (!apiUrl) {
+            throw new Error('API configuration is incomplete.');
+          }
+
+          const response = await fetch(`${apiUrl}/api/products`);
+          if (!response.ok) {
+            throw new Error(`Unable to load products (${response.status}).`);
+          }
+
+          const products = (await response.json()) as Product[];
+          if (!cancelled) {
+            setFirestoreProducts(products);
+          }
+        } catch {
+          if (!cancelled) {
+            setFirestoreProducts([]);
+          }
+        } finally {
+          if (!cancelled) {
+            setLoading(false);
+          }
+        }
+      }
+
+      void loadProducts();
+
+      return () => {
+        cancelled = true;
+      };
+    },
     [],
   );
 
