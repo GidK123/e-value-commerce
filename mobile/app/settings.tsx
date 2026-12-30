@@ -1,16 +1,22 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter, type Href } from 'expo-router';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { signOut } from 'firebase/auth';
 import {
+  Alert,
   Pressable,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
+  Share,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { useAuth } from '@/contexts/AuthContext';
+import { auth } from '@/lib/firebase';
 
 const securityItems = [
   ['Account security', 'shield-checkmark'],
@@ -45,11 +51,91 @@ function SettingsContent() {
   const { user } = useAuth();
   const router = useRouter();
 
-  function openOption(label: string) {
+  async function clearCachedUserState() {
+    await AsyncStorage.multiRemove([
+      'e-commerce-cart',
+      '@megstep/user',
+      '@megstep/cached-user',
+    ]);
+  }
+
+  async function signOutAndRoute() {
+    try {
+      await clearCachedUserState();
+      await signOut(auth);
+      router.replace('/auth');
+    } catch (error) {
+      Alert.alert(
+        'Sign out failed',
+        error instanceof Error ? error.message : 'Please try again.',
+      );
+    }
+  }
+
+  function confirmSignOut() {
+    Alert.alert(
+      'Sign out',
+      'Are you sure you want to sign out of your MegStep account?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Sign out', style: 'destructive', onPress: signOutAndRoute },
+      ],
+    );
+  }
+
+  async function shareApp() {
+    const message =
+      'MegStep — Trades & Imports. Shop quality products at great prices.';
+
+    try {
+      if (Platform.OS === 'web') {
+        const url =
+          typeof window !== 'undefined' ? window.location.href : undefined;
+        const webShare = navigator as Navigator & {
+          share?: (data: ShareData) => Promise<void>;
+        };
+
+        if (webShare.share) {
+          await webShare.share({ title: 'MegStep', text: message, url });
+        } else if (typeof navigator.clipboard?.writeText === 'function') {
+          await navigator.clipboard.writeText(
+            `${message}${url ? `\n${url}` : ''}`,
+          );
+          Alert.alert('Copied', 'App details copied to your clipboard.');
+        } else {
+          Alert.alert('Share unavailable', 'Sharing is not supported here.');
+        }
+      } else {
+        await Share.share({
+          title: 'MegStep',
+          message,
+        });
+      }
+    } catch (error) {
+      Alert.alert(
+        'Share unavailable',
+        error instanceof Error ? error.message : 'Please try again.',
+      );
+    }
+  }
+
+  async function openOption(label: string) {
     if (label === 'About this app') {
       router.push('/about' as Href);
     } else if (label === 'Your payment methods') {
       router.push('/payment-methods' as Href);
+    } else if (label === 'Notifications') {
+      router.push('/notifications' as Href);
+    } else if (label === 'Accessibility') {
+      router.push('/accessibility' as Href);
+    } else if (label === 'Legal terms & policies') {
+      router.push('/legal' as Href);
+    } else if (label === 'Share this app') {
+      await shareApp();
+    } else if (label === 'Switch accounts') {
+      await signOutAndRoute();
+    } else if (label === 'Sign out') {
+      confirmSignOut();
     }
   }
 
@@ -95,7 +181,10 @@ function SettingsContent() {
               <Pressable
                 key={label}
                 onPress={() => openOption(label)}
-                style={styles.optionRow}>
+                style={({ pressed }) => [
+                  styles.optionRow,
+                  pressed && styles.optionRowPressed,
+                ]}>
                 <View style={styles.optionLeft}>
                   <Ionicons name={icon} size={21} color="#334155" />
                   <Text style={styles.optionLabel}>{label}</Text>
@@ -124,6 +213,8 @@ const styles = StyleSheet.create({
     height: 56,
     flexDirection: 'row',
     alignItems: 'center',
+    zIndex: 10,
+    elevation: 4,
     borderBottomWidth: 1,
     borderBottomColor: '#F0F0F0',
     backgroundColor: '#FFFFFF',
@@ -191,6 +282,9 @@ const styles = StyleSheet.create({
     borderBottomColor: '#F0F0F0',
     backgroundColor: '#FFFFFF',
     paddingHorizontal: 16,
+  },
+  optionRowPressed: {
+    backgroundColor: '#F1F5F9',
   },
   optionLeft: {
     flex: 1,

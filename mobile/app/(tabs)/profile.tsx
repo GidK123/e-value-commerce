@@ -1,8 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter, type Href } from 'expo-router';
 import { signOut } from 'firebase/auth';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   ActivityIndicator,
+  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -30,6 +32,29 @@ const quickActions = [
 export default function ProfileScreen() {
   const router = useRouter();
   const { user, loading, role } = useAuth();
+
+  function confirmSignOut() {
+    Alert.alert(
+      'Sign out',
+      'Are you sure you want to sign out of your MegStep account?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Sign out',
+          style: 'destructive',
+          onPress: async () => {
+            await AsyncStorage.multiRemove([
+              'e-commerce-cart',
+              '@megstep/user',
+              '@megstep/cached-user',
+            ]);
+            await signOut(auth);
+            router.replace('/auth');
+          },
+        },
+      ],
+    );
+  }
 
   if (loading) {
     return (
@@ -180,7 +205,7 @@ export default function ProfileScreen() {
         </View>
 
         <Pressable
-          onPress={() => signOut(auth)}
+          onPress={confirmSignOut}
           style={styles.signOutButton}>
           <Text style={styles.signOutText}>Sign Out</Text>
         </Pressable>
@@ -259,6 +284,7 @@ const styles = StyleSheet.create({
   headerActions: {
     flexDirection: 'row',
     alignItems: 'center',
+    zIndex: 10,
   },
   iconButton: {
     width: 48,
