@@ -18,6 +18,7 @@ import {
   Modal,
   Pressable,
   ScrollView,
+  StyleSheet,
   Text,
   TextInput,
   View,
@@ -325,14 +326,19 @@ function AdminDashboard() {
   const pendingOrders = orders.filter((order) => order.status === 'Processing').length;
 
   return (
-    <SafeAreaView edges={['top']} className="flex-1 bg-[#F5F6F8]">
-      <View className="flex-row items-center justify-between bg-white px-4 py-3">
-        <View>
-          <Text className="text-2xl font-black text-slate-900">Admin Panel</Text>
-          <Text className="text-sm text-slate-500">Store Overview</Text>
+    <SafeAreaView edges={['top']} style={styles.screen}>
+      <View style={styles.adminHeader}>
+        <View style={styles.headerCopy}>
+          <Text style={styles.headerTitle}>Admin Panel</Text>
+          <Text style={styles.headerSubtitle}>Store Overview</Text>
         </View>
-        <Pressable onPress={() => { setEditingProduct(null); setEditorVisible(true); }} className="min-h-[48px] items-center justify-center rounded-full bg-[#FB7701] px-4 py-2">
-          <Text className="text-xs font-bold text-white">+ Add Product</Text>
+        <Pressable
+          onPress={() => { setEditingProduct(null); setEditorVisible(true); }}
+          style={({ pressed }) => [
+            styles.addProductButton,
+            pressed && styles.addProductButtonPressed,
+          ]}>
+          <Text style={styles.addProductButtonText}>+ Add Product</Text>
         </Pressable>
       </View>
 
@@ -342,26 +348,36 @@ function AdminDashboard() {
 
       {tab === 'overview' ? (
         <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 100 }}>
-          <View className="flex-row flex-wrap">
+          <View style={styles.metricsGrid}>
             {[
               ['Today’s Sales', 'GH₵12,450', '#138808', 'trending-up'],
               ['Pending Orders', String(pendingOrders), '#FB7701', 'time-outline'],
               ['Total Products', String(products.length), '#334155', 'cube-outline'],
               ['Low Stock Alerts', String(lowStock), '#C82027', 'alert-circle-outline'],
             ].map(([label, value, color, icon]) => (
-              <View key={label} className="mb-3 w-1/2 px-1.5">
-                <View className="min-h-[120px] rounded-xl bg-white p-[14px]">
+              <View key={label} style={styles.metricWrapper}>
+                <View style={styles.metricCard}>
                   <Ionicons name={icon as keyof typeof Ionicons.glyphMap} size={22} color={color} />
-                  <Text className="mt-3 text-xs font-semibold text-slate-500">{label}</Text>
-                  <Text className="mt-1 text-xl font-black text-slate-900">{value}</Text>
+                  <Text style={styles.metricLabel}>{label}</Text>
+                  <Text style={styles.metricValue}>{value}</Text>
                 </View>
               </View>
             ))}
           </View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexDirection: 'row', gap: 8 }} className="mb-3">
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.quickActionsRow}
+            style={styles.quickActionsScroll}>
             {['Add Product', 'Flash Deals', 'Create Coupon', 'Broadcast'].map((label) => (
-              <Pressable key={label} onPress={() => label === 'Add Product' && (setEditingProduct(null), setEditorVisible(true))} className="min-h-[48px] items-center justify-center rounded-full border border-orange-200 bg-[#FFF5EE] px-4">
-                <Text className="text-xs font-bold text-[#FB7701]">{label}</Text>
+              <Pressable
+                key={label}
+                onPress={() => label === 'Add Product' && (setEditingProduct(null), setEditorVisible(true))}
+                style={({ pressed }) => [
+                  styles.quickAction,
+                  pressed && styles.quickActionPressed,
+                ]}>
+                <Text style={styles.quickActionText}>{label}</Text>
               </Pressable>
             ))}
           </ScrollView>
@@ -488,16 +504,29 @@ function AdminDashboard() {
         </ScrollView>
       )}
 
-      <View className="absolute bottom-0 left-0 right-0 h-[64px] flex-row items-center justify-around border-t border-slate-200 bg-white">
+      <View style={styles.bottomNav}>
         {([
           ['overview', 'home', 'Overview'],
           ['products', 'cube', 'Products'],
           ['orders', 'receipt', 'Orders'],
           ['settings', 'options', 'Settings'],
         ] as const).map(([value, icon, label]) => (
-          <Pressable key={value} onPress={() => setTab(value)} className="h-[64px] flex-1 items-center justify-center">
-            <Ionicons name={icon as keyof typeof Ionicons.glyphMap} size={22} color={tab === value ? '#C82027' : '#64748b'} />
-            <Text className={`mt-1 text-[11px] ${tab === value ? 'font-black text-[#C82027]' : 'font-semibold text-slate-500'}`}>{label}</Text>
+          <Pressable
+            key={value}
+            onPress={() => setTab(value)}
+            style={({ pressed }) => [
+              styles.navItem,
+              pressed && styles.navItemPressed,
+            ]}>
+            <Ionicons
+              name={icon as keyof typeof Ionicons.glyphMap}
+              size={22}
+              color={tab === value ? '#C82027' : '#64748B'}
+            />
+            <Text style={[
+              styles.navLabel,
+              tab === value && styles.navLabelActive,
+            ]}>{label}</Text>
             {value === 'orders' && pendingOrders > 0 && (
               <View className="absolute right-[18%] top-2 h-4 min-w-4 items-center justify-center rounded-full bg-[#FB7701] px-1">
                 <Text className="text-[9px] font-bold text-white">{pendingOrders}</Text>
@@ -560,3 +589,126 @@ export default function AdminScreen() {
     </ProtectedRoute>
   );
 }
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: '#F5F6F8' },
+  adminHeader: {
+    minHeight: 72,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderBottomWidth: 1,
+    borderBottomColor: '#E2E8F0',
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+  },
+  headerCopy: { flexShrink: 1 },
+  headerTitle: {
+    fontSize: 22,
+    fontWeight: '900',
+    color: '#0F172A',
+  },
+  headerSubtitle: {
+    marginTop: 2,
+    fontSize: 13,
+    color: '#64748B',
+  },
+  addProductButton: {
+    minHeight: 48,
+    marginLeft: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 24,
+    backgroundColor: '#FB7701',
+    paddingHorizontal: 16,
+  },
+  addProductButtonPressed: { backgroundColor: '#D95F00' },
+  addProductButtonText: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#FFFFFF',
+  },
+  metricsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+  },
+  metricWrapper: {
+    width: '50%',
+    marginBottom: 12,
+    paddingHorizontal: 6,
+  },
+  metricCard: {
+    minHeight: 120,
+    borderRadius: 16,
+    backgroundColor: '#FFFFFF',
+    padding: 14,
+  },
+  metricLabel: {
+    marginTop: 12,
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#64748B',
+  },
+  metricValue: {
+    marginTop: 4,
+    fontSize: 20,
+    fontWeight: '900',
+    color: '#0F172A',
+  },
+  quickActionsScroll: {
+    height: 60,
+    marginBottom: 12,
+  },
+  quickActionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  quickAction: {
+    height: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: '#FED7AA',
+    borderRadius: 24,
+    backgroundColor: '#FFF5EE',
+    paddingHorizontal: 16,
+  },
+  quickActionPressed: { backgroundColor: '#FFEDD5' },
+  quickActionText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#FB7701',
+  },
+  bottomNav: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: 64,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-around',
+    borderTopWidth: 1,
+    borderTopColor: '#E2E8F0',
+    backgroundColor: '#FFFFFF',
+  },
+  navItem: {
+    height: 64,
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  navItemPressed: { backgroundColor: '#F8FAFC' },
+  navLabel: {
+    marginTop: 4,
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#64748B',
+  },
+  navLabelActive: {
+    fontWeight: '900',
+    color: '#C82027',
+  },
+});

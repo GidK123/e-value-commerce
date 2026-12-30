@@ -87,6 +87,16 @@ function NotificationsContent() {
     if (Platform.OS === 'web') {
       return;
     }
+    if (
+      Constants.appOwnership === 'expo' ||
+      Constants.executionEnvironment === 'storeClient'
+    ) {
+      Alert.alert(
+        'Development build required',
+        'Push tokens require an installed development or production build, not Expo Go.',
+      );
+      return;
+    }
     if (!Device.isDevice) {
       Alert.alert('Push unavailable', 'Push notifications require a physical device.');
       return;

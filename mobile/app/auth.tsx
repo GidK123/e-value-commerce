@@ -21,6 +21,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
+  StyleSheet,
   Text,
   TextInput,
   View,
@@ -143,105 +144,228 @@ export default function AuthScreen() {
   }
 
   return (
-    <SafeAreaView edges={['top', 'bottom']} className="flex-1 bg-slate-50">
+    <SafeAreaView edges={['top', 'bottom']} style={styles.screen}>
       <KeyboardAvoidingView
-        className="flex-1"
+        style={styles.keyboardView}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <View className="flex-1 justify-center px-6">
-          <View className="mb-8 items-center">
-            <View className="h-16 w-16 items-center justify-center rounded-2xl bg-rose-600">
+        <View style={styles.container}>
+          <View style={styles.brand}>
+            <View style={styles.brandIcon}>
               <Ionicons name="bag" size={34} color="white" />
             </View>
-            <Text className="mt-4 text-3xl font-black text-slate-900">
+            <Text style={styles.title}>
               {mode === 'signin' ? 'Welcome back' : 'Create account'}
             </Text>
-            <Text className="mt-2 text-sm text-slate-500">
+            <Text style={styles.subtitle}>
               Sign in to track orders and save your favorites
             </Text>
           </View>
 
-          {mode === 'signup' && (
+          <View style={styles.card}>
+            {mode === 'signup' && (
+              <TextInput
+                value={displayName}
+                onChangeText={setDisplayName}
+                placeholder="Display name"
+                autoCapitalize="words"
+                style={styles.input}
+              />
+            )}
             <TextInput
-              value={displayName}
-              onChangeText={setDisplayName}
-              placeholder="Display name"
-              autoCapitalize="words"
-              className="mb-3 rounded-xl bg-white px-4 py-3.5 text-base text-slate-900"
+              value={email}
+              onChangeText={setEmail}
+              placeholder="Email"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              style={styles.input}
             />
-          )}
-          <TextInput
-            value={email}
-            onChangeText={setEmail}
-            placeholder="Email"
-            keyboardType="email-address"
-            autoCapitalize="none"
-            className="mb-3 rounded-xl bg-white px-4 py-3.5 text-base text-slate-900"
-          />
-          <TextInput
-            value={password}
-            onChangeText={setPassword}
-            placeholder="Password"
-            secureTextEntry
-            className="mb-4 rounded-xl bg-white px-4 py-3.5 text-base text-slate-900"
-          />
+            <TextInput
+              value={password}
+              onChangeText={setPassword}
+              placeholder="Password"
+              secureTextEntry
+              style={[styles.input, styles.passwordInput]}
+            />
 
-          {error.length > 0 && (
-            <Text className="mb-3 text-sm text-rose-600">{error}</Text>
-          )}
-
-          <Pressable
-            disabled={loading}
-            onPress={submitEmailPassword}
-            className="items-center rounded-xl bg-rose-600 py-4">
-            {loading ? (
-              <ActivityIndicator color="white" />
-            ) : (
-              <Text className="font-bold text-white">
-                {mode === 'signin' ? 'Sign In' : 'Create Account'}
-              </Text>
+            {error.length > 0 && (
+              <Text style={styles.error}>{error}</Text>
             )}
-          </Pressable>
 
-          <View className="my-5 flex-row items-center">
-            <View className="h-px flex-1 bg-slate-200" />
-            <Text className="mx-3 text-xs text-slate-400">OR</Text>
-            <View className="h-px flex-1 bg-slate-200" />
-          </View>
-
-          <Pressable
-            disabled={!request || googleLoading}
-            onPress={() => {
-              setGoogleLoading(true);
-              promptAsync();
-            }}
-            className="flex-row items-center justify-center rounded-xl border border-slate-200 bg-white py-4">
-            {googleLoading ? (
-              <ActivityIndicator color="#e11d48" />
-            ) : (
-              <>
-                <Ionicons name="logo-google" size={20} color="#4285f4" />
-                <Text className="ml-2 font-bold text-slate-800">
-                  Continue with Google
+            <Pressable
+              disabled={loading}
+              onPress={submitEmailPassword}
+              style={({ pressed }) => [
+                styles.primaryButton,
+                pressed && styles.primaryButtonPressed,
+              ]}>
+              {loading ? (
+                <ActivityIndicator color="white" />
+              ) : (
+                <Text style={styles.primaryButtonText}>
+                  {mode === 'signin' ? 'Sign In' : 'Create Account'}
                 </Text>
-              </>
-            )}
-          </Pressable>
+              )}
+            </Pressable>
 
-          <Pressable
-            onPress={() =>
-              setMode((current) =>
-                current === 'signin' ? 'signup' : 'signin',
-              )
-            }
-            className="mt-6 items-center">
-            <Text className="text-sm font-semibold text-rose-600">
-              {mode === 'signin'
-                ? 'New here? Create an account'
-                : 'Already have an account? Sign in'}
-            </Text>
-          </Pressable>
+            <View style={styles.dividerRow}>
+              <View style={styles.divider} />
+              <Text style={styles.dividerText}>OR</Text>
+              <View style={styles.divider} />
+            </View>
+
+            <Pressable
+              disabled={!request || googleLoading}
+              onPress={() => {
+                setGoogleLoading(true);
+                promptAsync();
+              }}
+              style={({ pressed }) => [
+                styles.googleButton,
+                pressed && styles.googleButtonPressed,
+              ]}>
+              {googleLoading ? (
+                <ActivityIndicator color="#FB7701" />
+              ) : (
+                <>
+                  <Ionicons name="logo-google" size={20} color="#4285f4" />
+                  <Text style={styles.googleButtonText}>
+                    Continue with Google
+                  </Text>
+                </>
+              )}
+            </Pressable>
+
+            <Pressable
+              onPress={() =>
+                setMode((current) =>
+                  current === 'signin' ? 'signup' : 'signin',
+                )
+              }
+              style={({ pressed }) => [
+                styles.switchModeButton,
+                pressed && styles.switchModePressed,
+              ]}>
+              <Text style={styles.switchModeText}>
+                {mode === 'signin'
+                  ? 'New here? Create an account'
+                  : 'Already have an account? Sign in'}
+              </Text>
+            </Pressable>
+          </View>
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: '#F8FAFC' },
+  keyboardView: { flex: 1 },
+  container: {
+    flex: 1,
+    justifyContent: 'center',
+    paddingHorizontal: 24,
+  },
+  brand: {
+    marginBottom: 24,
+    alignItems: 'center',
+  },
+  brandIcon: {
+    width: 64,
+    height: 64,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 16,
+    backgroundColor: '#E11D48',
+  },
+  title: {
+    marginTop: 16,
+    fontSize: 30,
+    fontWeight: '900',
+    color: '#0F172A',
+  },
+  subtitle: {
+    marginTop: 8,
+    fontSize: 14,
+    color: '#64748B',
+  },
+  card: {
+    width: '100%',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    borderRadius: 16,
+    backgroundColor: '#FFFFFF',
+    padding: 16,
+  },
+  input: {
+    width: '100%',
+    height: 48,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    borderRadius: 10,
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 14,
+    fontSize: 16,
+    color: '#0F172A',
+  },
+  passwordInput: { marginBottom: 4 },
+  error: {
+    marginBottom: 12,
+    marginTop: 8,
+    fontSize: 13,
+    color: '#C82027',
+  },
+  primaryButton: {
+    width: '100%',
+    height: 50,
+    marginTop: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 12,
+    backgroundColor: '#FB7701',
+  },
+  primaryButtonPressed: { backgroundColor: '#D95F00' },
+  primaryButtonText: { fontSize: 16, fontWeight: '800', color: '#FFFFFF' },
+  dividerRow: {
+    height: 52,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  divider: { flex: 1, height: 1, backgroundColor: '#E2E8F0' },
+  dividerText: {
+    marginHorizontal: 12,
+    fontSize: 12,
+    color: '#94A3B8',
+  },
+  googleButton: {
+    width: '100%',
+    height: 50,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    borderRadius: 12,
+    backgroundColor: '#FFFFFF',
+  },
+  googleButtonPressed: { backgroundColor: '#F8FAFC' },
+  googleButtonText: {
+    marginLeft: 8,
+    fontSize: 15,
+    fontWeight: '800',
+    color: '#1E293B',
+  },
+  switchModeButton: {
+    height: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  switchModePressed: { opacity: 0.7 },
+  switchModeText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#C82027',
+  },
+});
