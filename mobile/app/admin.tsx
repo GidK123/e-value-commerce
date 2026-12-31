@@ -1,6 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import * as FileSystem from 'expo-file-system';
-import { FileSystemUploadType } from 'expo-file-system/legacy';
+import * as FileSystem from 'expo-file-system/legacy';
 import * as ImagePicker from 'expo-image-picker';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { useRouter } from 'expo-router';
@@ -73,7 +72,7 @@ async function uploadImageToCloudinary(uri: string): Promise<string> {
       compressed.uri,
       {
         httpMethod: 'POST',
-        uploadType: FileSystemUploadType.MULTIPART,
+        uploadType: FileSystem.FileSystemUploadType.MULTIPART,
         fieldName: 'file',
         parameters: {
           upload_preset: uploadPreset,
@@ -106,9 +105,6 @@ async function uploadImageToCloudinary(uri: string): Promise<string> {
     console.log('[Cloudinary upload] success', data.secure_url);
     return data.secure_url;
   } catch (uploadError: unknown) {
-    if (uploadError instanceof Error && uploadError.message.startsWith('Cloudinary upload failed')) {
-      throw uploadError;
-    }
     const errorText =
       uploadError instanceof Error ? uploadError.message : String(uploadError);
     console.error(
@@ -116,6 +112,9 @@ async function uploadImageToCloudinary(uri: string): Promise<string> {
       responseStatus,
       responseText || errorText,
     );
+    if (uploadError instanceof Error && uploadError.message.startsWith('Cloudinary upload failed')) {
+      throw uploadError;
+    }
     throw new Error(`Cloudinary upload failed: ${errorText}`);
   }
 }
