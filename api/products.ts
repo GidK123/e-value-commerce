@@ -1,6 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { getApps, initializeApp } from 'firebase/app';
-import { collection, getDocs, getFirestore } from 'firebase/firestore';
+import admin from 'firebase-admin';
 
 console.log(
   'ENV CHECK - DATABASE_URL exists:',
@@ -11,24 +10,28 @@ console.log(
   !!process.env.MONGO_URI,
 );
 
-const apiKey = process.env.EXPO_PUBLIC_FIREBASE_API_KEY;
-const projectId = process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID;
-
 function getProductsDb() {
-  if (!apiKey || !projectId) {
+  if (
+    !process.env.FIREBASE_PROJECT_ID ||
+    !process.env.FIREBASE_CLIENT_EMAIL ||
+    !process.env.FIREBASE_PRIVATE_KEY
+  ) {
     throw new Error(
-      'Missing Firebase client configuration. Set EXPO_PUBLIC_FIREBASE_API_KEY and EXPO_PUBLIC_FIREBASE_PROJECT_ID.',
+      'Missing Firebase Admin configuration. Set FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, and FIREBASE_PRIVATE_KEY.',
     );
   }
 
-  const app =
-    getApps()[0] ??
-    initializeApp({
-      apiKey,
-      projectId,
+  if (!admin.apps.length) {
+    admin.initializeApp({
+      credential: admin.credential.cert({
+        projectId: process.env.FIREBASE_PROJECT_ID,
+        clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
+        privateKey: process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, '\n'),
+      }),
     });
+  }
 
-  return getFirestore(app);
+  return admin.firestore();
 }
 
 export default async function handler(
@@ -41,15 +44,11 @@ export default async function handler(
   }
 
   try {
-    const snapshot = await getDocs(
-      collection(getProductsDb(), 'products'),
-    );
+    const snapshot = await getProductsDb().collection('products').get();
     const products = snapshot.docs.map((document) => {
-      const data = document.data();
-
       return {
         id: document.id,
-        ...data,
+        ...document.data(),
       };
     });
 
