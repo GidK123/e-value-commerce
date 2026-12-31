@@ -34,12 +34,14 @@ export type ProductVariant = {
 
 export type Product = {
   id: string;
+  name?: string;
   title: string;
   description: string;
   price: number;
   originalPrice: number;
   discountPercent: number;
   category: string;
+  imageUrl?: string;
   images: string[];
   variants: ProductVariant[];
   stock: number;

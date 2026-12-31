@@ -106,8 +106,8 @@ export default function HomeScreen() {
           <View key={title} className="flex-1 rounded-xl bg-[#FFF7F2] p-3">
             <Text numberOfLines={1} className="text-sm font-black text-slate-900">{title}</Text>
             <View className="mt-3 h-20 items-center justify-center rounded-xl bg-white">
-              {firestoreProducts[index]?.images?.[0] ? (
-                <Image source={{ uri: firestoreProducts[index].images[0] }} className="h-20 w-full rounded-xl" resizeMode="cover" />
+              {firestoreProducts[index]?.images?.[0] || firestoreProducts[index]?.imageUrl ? (
+                <Image source={{ uri: firestoreProducts[index].images?.[0] ?? firestoreProducts[index].imageUrl }} className="h-20 w-full rounded-xl" resizeMode="cover" />
               ) : (
                 <Ionicons name="bag-outline" size={42} color="#FB7701" />
               )}

@@ -58,11 +58,19 @@ export function ProductGrid({
           }
           className="mb-3 overflow-hidden rounded-2xl bg-white"
           style={{ width: cardWidth }}>
-          <Image
-            source={{ uri: item.images[0] }}
-            resizeMode="cover"
-            style={{ width: cardWidth, height: cardWidth }}
-          />
+          {item.images?.[0] || item.imageUrl ? (
+            <Image
+              source={{ uri: item.images?.[0] ?? item.imageUrl }}
+              resizeMode="cover"
+              style={{ width: cardWidth, height: cardWidth }}
+            />
+          ) : (
+            <View
+              className="items-center justify-center bg-slate-100"
+              style={{ width: cardWidth, height: cardWidth }}>
+              <Ionicons name="image-outline" size={42} color="#94a3b8" />
+            </View>
+          )}
           <View className="absolute left-2 top-2 rounded-full bg-rose-600 px-2 py-1">
             <Text className="text-xs font-bold text-white">
               -{item.discountPercent}%
@@ -87,7 +95,7 @@ export function ProductGrid({
                   addItem({
                     productId: item.id,
                     title: item.title,
-                    image: item.images[0],
+                    image: item.images?.[0] ?? item.imageUrl ?? '',
                     price: item.price,
                   });
                   Alert.alert('Added to cart', `${item.title} was added.`);

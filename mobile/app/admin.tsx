@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { useRouter } from 'expo-router';
 import {
   addDoc,
@@ -7,9 +8,9 @@ import {
   deleteDoc,
   doc,
   onSnapshot,
+  serverTimestamp,
   updateDoc,
 } from 'firebase/firestore';
-import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -27,7 +28,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { useAuth } from '@/contexts/AuthContext';
-import { db, storage } from '@/lib/firebase';
+import { db } from '@/lib/firebase';
 
 import type {
   Order,
@@ -40,6 +41,73 @@ const ORDER_STATUSES: OrderStatus[] = [
   'Shipped',
   'Delivered',
 ];
+
+async function uploadImageToCloudinary(uri: string): Promise<string> {
+  if (uri.startsWith('http')) {
+    return uri;
+  }
+
+  const cloudName = process.env.EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME;
+  const uploadPreset = process.env.EXPO_PUBLIC_CLOUDINARY_UPLOAD_PRESET;
+
+  if (!cloudName || !uploadPreset) {
+    throw new Error('Missing Cloudinary env vars');
+  }
+
+  const manipulated = await ImageManipulator.manipulate(uri)
+    .resize({ width: 1000 })
+    .renderAsync();
+  const compressed = await manipulated.saveAsync({
+    compress: 0.75,
+    format: SaveFormat.JPEG,
+  });
+
+  const formData = new FormData();
+  const formFile = {
+    uri: compressed.uri,
+    type: 'image/jpeg',
+    name: 'product.jpg',
+  };
+  formData.append('file', formFile as unknown as Blob);
+  formData.append('upload_preset', uploadPreset);
+  formData.append('folder', 'e-value/products');
+
+  try {
+    const response = await fetch(
+      `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`,
+      {
+        method: 'POST',
+        body: formData,
+      },
+    );
+    const responseText = await response.text();
+
+    if (!response.ok) {
+      console.error('[Cloudinary upload]', response.status, responseText);
+      throw new Error(`Cloudinary upload failed (${response.status})`);
+    }
+
+    const data = JSON.parse(responseText) as {
+      secure_url?: string;
+    };
+
+    if (!data.secure_url) {
+      console.error('[Cloudinary upload]', response.status, responseText);
+      throw new Error('Cloudinary upload failed: no secure_url returned');
+    }
+
+    console.log('[Cloudinary upload] success', data.secure_url);
+    return data.secure_url;
+  } catch (uploadError: unknown) {
+    if (uploadError instanceof Error && uploadError.message.startsWith('Cloudinary upload failed')) {
+      throw uploadError;
+    }
+    const responseText =
+      uploadError instanceof Error ? uploadError.message : String(uploadError);
+    console.error('[Cloudinary upload]', 0, responseText);
+    throw new Error(`Cloudinary upload failed: ${responseText}`);
+  }
+}
 
 function ProductEditor({
   product,
@@ -67,7 +135,7 @@ function ProductEditor({
     setOriginalPrice(product ? String(product.originalPrice) : '');
     setStock(product ? String(product.stock) : '');
     setCategory(product?.category ?? 'Fashion');
-    setImageUri(product?.images[0] ?? '');
+    setImageUri(product?.images[0] ?? product?.imageUrl ?? '');
     setError('');
   }, [product, visible]);
 
@@ -79,54 +147,6 @@ function ProductEditor({
 
     if (!result.canceled) {
       setImageUri(result.assets[0].uri);
-    }
-  }
-
-  async function uploadImage(uri: string) {
-    if (uri.startsWith('http')) {
-      return uri;
-    }
-
-    let blob: Blob | null = null;
-
-    try {
-      blob = await new Promise<Blob>((resolve, reject) => {
-        const xhr = new XMLHttpRequest();
-        xhr.onload = () => resolve(xhr.response as Blob);
-        xhr.onerror = () => reject(new Error('Unable to read the selected image.'));
-        xhr.responseType = 'blob';
-        xhr.open('GET', uri, true);
-        xhr.send(null);
-      });
-
-      const storageReference = ref(
-        storage,
-        `products/${Date.now()}-${Math.random().toString(36).slice(2)}.jpg`,
-      );
-      await uploadBytes(storageReference, blob, {
-        contentType: 'image/jpeg',
-      });
-      return await getDownloadURL(storageReference);
-    } catch (uploadError: unknown) {
-      const firebaseError = uploadError as {
-        code?: string;
-        message?: string;
-        serverResponse?: string;
-      };
-      console.error('[Firebase Storage upload]', {
-        code: firebaseError.code,
-        message: firebaseError.message,
-        serverResponse: firebaseError.serverResponse,
-      });
-      throw new Error(
-        firebaseError.message ||
-          'Image upload failed. Verify Firebase Storage is enabled and Storage Security Rules allow authenticated admin writes.',
-      );
-    } finally {
-      if (blob) {
-        const closeableBlob = blob as Blob & { close?: () => void };
-        closeableBlob.close?.();
-      }
     }
   }
 
@@ -156,17 +176,19 @@ function ProductEditor({
     setSaving(true);
 
     try {
-      const imageUrl = await uploadImage(imageUri);
+      const imageUrl = await uploadImageToCloudinary(imageUri);
       const discountPercent = Math.round(
         (1 - parsedPrice / parsedOriginalPrice) * 100,
       );
       const productData = {
+        name: title.trim(),
         title: title.trim(),
         description: description.trim(),
         price: parsedPrice,
         originalPrice: parsedOriginalPrice,
         discountPercent: Math.max(0, discountPercent),
         category: category.trim(),
+        imageUrl,
         images: [imageUrl],
         variants: product?.variants ?? [],
         stock: parsedStock,
@@ -177,6 +199,7 @@ function ProductEditor({
         flashDealEndsAt:
           product?.flashDealEndsAt ??
           new Date(Date.now() + 6 * 60 * 60 * 1000),
+        createdAt: serverTimestamp(),
       };
 
       if (product) {
@@ -191,9 +214,7 @@ function ProductEditor({
         saveError instanceof Error
           ? saveError.message
           : 'Product save failed.';
-      setError(
-        `${message} Verify Firebase Storage is enabled and Storage Security Rules allow authenticated admin writes.`,
-      );
+      setError(message);
     } finally {
       setSaving(false);
     }
@@ -354,10 +375,23 @@ function AdminDashboard() {
         collection(db, 'products'),
         (snapshot) => {
           setProducts(
-            snapshot.docs.map((document) => ({
-              id: document.id,
-              ...(document.data() as Omit<Product, 'id'>),
-            })),
+            snapshot.docs.map((document) => {
+              const data = document.data() as Partial<Product> & {
+                name?: string;
+                imageUrl?: string;
+              };
+              return {
+                id: document.id,
+                ...data,
+                title: data.title ?? data.name ?? 'Untitled product',
+                images:
+                  data.images?.length
+                    ? data.images
+                    : data.imageUrl
+                      ? [data.imageUrl]
+                      : [],
+              } as Product;
+            }),
           );
         },
         (snapshotError) => setError(snapshotError.message),
@@ -507,10 +541,16 @@ function AdminDashboard() {
 
           {products.map((product) => (
             <Pressable key={product.id} onPress={() => { setEditingProduct(product); setEditorVisible(true); }} className="mb-3 flex-row rounded-2xl bg-white p-3">
-              <Image
-                source={{ uri: product.images[0] }}
-                className="h-20 w-20 rounded-xl"
-              />
+              {(product.images[0] ?? product.imageUrl) ? (
+                <Image
+                  source={{ uri: product.images[0] ?? product.imageUrl }}
+                  className="h-20 w-20 rounded-xl"
+                />
+              ) : (
+                <View className="h-20 w-20 items-center justify-center rounded-xl bg-slate-100">
+                  <Ionicons name="image-outline" size={28} color="#94a3b8" />
+                </View>
+              )}
               <View className="ml-3 flex-1">
                 <Text numberOfLines={2} className="font-bold text-slate-800">
                   {product.title}

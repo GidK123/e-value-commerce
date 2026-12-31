@@ -120,6 +120,12 @@ export default function ProductDetailScreen() {
   }
 
   const currentProduct = product;
+  const productImages =
+    currentProduct.images?.length
+      ? currentProduct.images
+      : currentProduct.imageUrl
+        ? [currentProduct.imageUrl]
+        : [];
   const selectedVariant = product.variants.find(
     (variant) => variant.id === selectedVariantId,
   );
@@ -128,7 +134,7 @@ export default function ProductDetailScreen() {
     addItem({
       productId: currentProduct.id,
       title: currentProduct.title,
-      image: currentProduct.images[0],
+      image: currentProduct.images?.[0] ?? currentProduct.imageUrl ?? '',
       price: currentProduct.price,
       variant: selectedVariant,
     });
@@ -156,26 +162,34 @@ export default function ProductDetailScreen() {
         contentContainerStyle={{ paddingBottom: 24 }}
         showsVerticalScrollIndicator={false}>
         <FlatList
-          data={product.images}
+          data={productImages.length ? productImages : [null]}
           horizontal
           pagingEnabled
           showsHorizontalScrollIndicator={false}
-          keyExtractor={(uri) => uri}
+          keyExtractor={(uri, index) => uri ?? `placeholder-${index}`}
           onMomentumScrollEnd={(event) => {
             setImageIndex(
               Math.round(event.nativeEvent.contentOffset.x / width),
             );
           }}
-          renderItem={({ item }) => (
-            <Image
-              source={{ uri: item }}
-              resizeMode="cover"
-              style={{ width, height: width }}
-            />
-          )}
+          renderItem={({ item }) =>
+            item ? (
+              <Image
+                source={{ uri: item }}
+                resizeMode="cover"
+                style={{ width, height: width }}
+              />
+            ) : (
+              <View
+                className="items-center justify-center bg-slate-100"
+                style={{ width, height: width }}>
+                <Ionicons name="image-outline" size={64} color="#94a3b8" />
+              </View>
+            )
+          }
         />
         <View className="absolute left-0 right-0 top-[calc(100%-40px)] flex-row justify-center">
-          {product.images.map((uri, index) => (
+          {productImages.map((uri, index) => (
             <View
               key={uri}
               className={`mx-1 h-2 rounded-full ${
