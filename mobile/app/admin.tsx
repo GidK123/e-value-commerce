@@ -1,4 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
+import * as FileSystem from 'expo-file-system';
+import { FileSystemUploadType } from 'expo-file-system/legacy';
 import * as ImagePicker from 'expo-image-picker';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { useRouter } from 'expo-router';
@@ -62,38 +64,43 @@ async function uploadImageToCloudinary(uri: string): Promise<string> {
     format: SaveFormat.JPEG,
   });
 
-  const formData = new FormData();
-  const formFile = {
-    uri: compressed.uri,
-    type: 'image/jpeg',
-    name: 'product.jpg',
-  };
-  formData.append('file', formFile as unknown as Blob);
-  formData.append('upload_preset', uploadPreset);
-  formData.append('folder', 'e-value/products');
+  let responseStatus = 0;
+  let responseText = '';
 
   try {
-    const response = await fetch(
+    const response = await FileSystem.uploadAsync(
       `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`,
+      compressed.uri,
       {
-        method: 'POST',
-        body: formData,
+        httpMethod: 'POST',
+        uploadType: FileSystemUploadType.MULTIPART,
+        fieldName: 'file',
+        parameters: {
+          upload_preset: uploadPreset,
+          folder: 'e-value/products',
+        },
       },
     );
-    const responseText = await response.text();
+    responseStatus = response.status;
+    responseText = response.body;
 
-    if (!response.ok) {
-      console.error('[Cloudinary upload]', response.status, responseText);
-      throw new Error(`Cloudinary upload failed (${response.status})`);
+    if (response.status < 200 || response.status >= 300) {
+      console.error('[Cloudinary upload]', response.status, response.body);
+      throw new Error(
+        `Cloudinary upload failed (${response.status}): ${response.body}`,
+      );
     }
 
-    const data = JSON.parse(responseText) as {
+    const data = JSON.parse(response.body) as {
       secure_url?: string;
+      error?: { message?: string };
     };
 
     if (!data.secure_url) {
-      console.error('[Cloudinary upload]', response.status, responseText);
-      throw new Error('Cloudinary upload failed: no secure_url returned');
+      console.error('[Cloudinary upload]', response.status, response.body);
+      throw new Error(
+        data.error?.message || 'Cloudinary upload failed',
+      );
     }
 
     console.log('[Cloudinary upload] success', data.secure_url);
@@ -102,10 +109,14 @@ async function uploadImageToCloudinary(uri: string): Promise<string> {
     if (uploadError instanceof Error && uploadError.message.startsWith('Cloudinary upload failed')) {
       throw uploadError;
     }
-    const responseText =
+    const errorText =
       uploadError instanceof Error ? uploadError.message : String(uploadError);
-    console.error('[Cloudinary upload]', 0, responseText);
-    throw new Error(`Cloudinary upload failed: ${responseText}`);
+    console.error(
+      '[Cloudinary upload]',
+      responseStatus,
+      responseText || errorText,
+    );
+    throw new Error(`Cloudinary upload failed: ${errorText}`);
   }
 }
 
