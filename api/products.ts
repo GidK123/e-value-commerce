@@ -11,13 +11,41 @@ console.log(
 );
 
 function getProductsDb() {
+  let privateKey = '';
+
+  if (process.env.FIREBASE_PRIVATE_KEY_BASE64) {
+    privateKey = Buffer.from(
+      process.env.FIREBASE_PRIVATE_KEY_BASE64,
+      'base64',
+    ).toString('utf-8');
+  } else {
+    let k = (process.env.FIREBASE_PRIVATE_KEY || '').trim();
+    if (
+      (k.startsWith('"') && k.endsWith('"')) ||
+      (k.startsWith("'") && k.endsWith("'"))
+    ) {
+      k = k.slice(1, -1);
+    }
+    if (k.includes('\\n')) {
+      k = k.replace(/\\n/g, '\n');
+    }
+    privateKey = k;
+  }
+
+  console.log(
+    'Private key length:',
+    privateKey.length,
+    'startsWith BEGIN:',
+    privateKey.startsWith('-----BEGIN'),
+  );
+
   if (
     !process.env.FIREBASE_PROJECT_ID ||
     !process.env.FIREBASE_CLIENT_EMAIL ||
-    !process.env.FIREBASE_PRIVATE_KEY
+    !privateKey
   ) {
     throw new Error(
-      'Missing Firebase Admin configuration. Set FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, and FIREBASE_PRIVATE_KEY.',
+      'Missing Firebase Admin configuration. Set FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, and FIREBASE_PRIVATE_KEY or FIREBASE_PRIVATE_KEY_BASE64.',
     );
   }
 
@@ -26,7 +54,7 @@ function getProductsDb() {
       credential: admin.credential.cert({
         projectId: process.env.FIREBASE_PROJECT_ID,
         clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
-        privateKey: process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, '\n'),
+        privateKey,
       }),
     });
   }
