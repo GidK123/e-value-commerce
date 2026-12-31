@@ -2,6 +2,15 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { getApps, initializeApp } from 'firebase/app';
 import { collection, getDocs, getFirestore } from 'firebase/firestore';
 
+console.log(
+  'ENV CHECK - DATABASE_URL exists:',
+  !!process.env.DATABASE_URL,
+  'MONGODB_URI exists:',
+  !!process.env.MONGODB_URI,
+  'MONGO_URI exists:',
+  !!process.env.MONGO_URI,
+);
+
 const apiKey = process.env.EXPO_PUBLIC_FIREBASE_API_KEY;
 const projectId = process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID;
 
@@ -46,11 +55,18 @@ export default async function handler(
 
     return response.status(200).json(products);
   } catch (error: unknown) {
+    const err =
+      error instanceof Error
+        ? error
+        : new Error(
+            typeof error === 'string'
+              ? error
+              : 'Unable to load products.',
+          );
+    console.error('GET /api/products FAILED:', err);
     return response.status(500).json({
-      error:
-        error instanceof Error
-          ? error.message
-          : 'Unable to load products.',
+      error: err.message,
+      stack: err.stack,
     });
   }
 }
