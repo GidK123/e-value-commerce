@@ -59,6 +59,7 @@ function RootLayoutNav() {
           <Stack.Screen name="addresses" options={{ headerShown: false }} />
           <Stack.Screen name="settings" options={{ headerShown: false }} />
           <Stack.Screen name="notifications" options={{ headerShown: false }} />
+          <Stack.Screen name="messages" options={{ headerShown: false }} />
           <Stack.Screen name="accessibility" options={{ headerShown: false }} />
           <Stack.Screen name="legal" options={{ headerShown: false }} />
           <Stack.Screen name="about" options={{ headerShown: false }} />

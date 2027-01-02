@@ -18,7 +18,7 @@ import { auth } from '@/lib/firebase';
 
 const menuItems = [
   ['Your orders', 'receipt-outline', '/(tabs)/orders'],
-  ['Messages', 'chatbubble-outline', '/settings'],
+  ['Messages', 'chatbubble-outline', '/messages'],
   ['Reviews', 'star-outline', '/addresses'],
 ] as const;
 
@@ -106,6 +106,7 @@ export default function ProfileScreen() {
             <View style={styles.headerActions}>
               <Pressable
                 accessibilityLabel="Support"
+                onPress={() => router.push('/messages' as Href)}
                 style={styles.iconButton}>
                 <Ionicons name="headset-outline" size={21} color="#111827" />
               </Pressable>

@@ -40,6 +40,7 @@ const optionGroups = [
   [
     ['Notifications', 'notifications-outline', ''],
     ['Accessibility', 'accessibility-outline', ''],
+    ['Messages & Support', 'chatbubble-outline', ''],
   ],
   [
     ['About this app', 'information-circle-outline', ''],
@@ -133,6 +134,8 @@ function SettingsContent() {
       router.push('/notifications' as Href);
     } else if (label === 'Accessibility') {
       router.push('/accessibility' as Href);
+    } else if (label === 'Messages & Support') {
+      router.push('/messages' as Href);
     } else if (label === 'Legal terms & policies') {
       router.push('/legal' as Href);
     } else if (label === 'Share this app') {

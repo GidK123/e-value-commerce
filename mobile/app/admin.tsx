@@ -403,6 +403,20 @@ function AdminDashboard() {
   const [thresholdDraft, setThresholdDraft] = useState('350');
   const [thresholdEditorVisible, setThresholdEditorVisible] = useState(false);
   const [thresholdSaving, setThresholdSaving] = useState(false);
+  const [supportEmail, setSupportEmail] = useState('support@megstep.com');
+  const [supportPhone, setSupportPhone] = useState('');
+  const [supportWhatsApp, setSupportWhatsApp] = useState('');
+  const [supportDraftEmail, setSupportDraftEmail] = useState('support@megstep.com');
+  const [supportDraftPhone, setSupportDraftPhone] = useState('');
+  const [supportDraftWhatsApp, setSupportDraftWhatsApp] = useState('');
+  const [supportEditorVisible, setSupportEditorVisible] = useState(false);
+  const [supportSaving, setSupportSaving] = useState(false);
+  const [messageEditorVisible, setMessageEditorVisible] = useState(false);
+  const [messageText, setMessageText] = useState('');
+  const [messageRecipientUid, setMessageRecipientUid] = useState('');
+  const [messageRecipientName, setMessageRecipientName] = useState('');
+  const [messageUsers, setMessageUsers] = useState<Array<{ uid: string; displayName: string; email: string }>>([]);
+  const [messageSending, setMessageSending] = useState(false);
 
   useEffect(
     () =>
@@ -445,6 +459,21 @@ function AdminDashboard() {
           setShippingThreshold(value);
           setThresholdDraft(String(value));
         }
+        setSupportEmail(
+          typeof snapshot.data()?.supportEmail === 'string'
+            ? snapshot.data()?.supportEmail
+            : 'support@megstep.com',
+        );
+        setSupportPhone(
+          typeof snapshot.data()?.supportPhone === 'string'
+            ? snapshot.data()?.supportPhone
+            : '',
+        );
+        setSupportWhatsApp(
+          typeof snapshot.data()?.supportWhatsApp === 'string'
+            ? snapshot.data()?.supportWhatsApp
+            : '',
+        );
       } catch (settingsError) {
         if (!cancelled) {
           setError(
@@ -491,6 +520,115 @@ function AdminDashboard() {
       );
     } finally {
       setThresholdSaving(false);
+    }
+  }
+
+  async function saveSupportDetails() {
+    const email = supportDraftEmail.trim();
+    if (!email) {
+      Alert.alert('Support email required', 'Enter an email address.');
+      return;
+    }
+
+    setSupportSaving(true);
+    try {
+      await setDoc(
+        doc(db, 'storeSettings', 'main'),
+        {
+          supportEmail: email,
+          supportPhone: supportDraftPhone.trim(),
+          supportWhatsApp: supportDraftWhatsApp.trim(),
+        },
+        { merge: true },
+      );
+      setSupportEmail(email);
+      setSupportPhone(supportDraftPhone.trim());
+      setSupportWhatsApp(supportDraftWhatsApp.trim());
+      setSupportEditorVisible(false);
+      Alert.alert('Support details updated', 'Customer support details were saved.');
+    } catch (supportError) {
+      setError(
+        supportError instanceof Error
+          ? supportError.message
+          : 'Support details could not be updated.',
+      );
+    } finally {
+      setSupportSaving(false);
+    }
+  }
+
+  async function openMessageComposer() {
+    setMessageText('');
+    setMessageRecipientUid('');
+    setMessageRecipientName('');
+    setMessageEditorVisible(true);
+
+    try {
+      const apiUrl = process.env.EXPO_PUBLIC_API_URL;
+      if (!apiUrl) throw new Error('API configuration is incomplete.');
+      const token = await auth.currentUser?.getIdToken(true);
+      if (!token) throw new Error('Sign in again.');
+      const response = await fetch(`${apiUrl}/api/messages`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const payload = await response.json() as {
+        users?: Array<{ uid: string; displayName: string; email: string }>;
+        error?: string;
+      };
+      if (!response.ok) throw new Error(payload.error || 'Customers could not be loaded.');
+      setMessageUsers(Array.isArray(payload.users) ? payload.users : []);
+    } catch (messageLoadError) {
+      setError(
+        messageLoadError instanceof Error
+          ? messageLoadError.message
+          : 'Customers could not be loaded.',
+      );
+    }
+  }
+
+  async function sendAdminMessage() {
+    const text = messageText.trim();
+    if (!text) {
+      Alert.alert('Message required', 'Type a message before sending.');
+      return;
+    }
+
+    setMessageSending(true);
+    try {
+      const apiUrl = process.env.EXPO_PUBLIC_API_URL;
+      if (!apiUrl) throw new Error('API configuration is incomplete.');
+      const token = await auth.currentUser?.getIdToken(true);
+      if (!token) throw new Error('Sign in again.');
+      const response = await fetch(`${apiUrl}/api/messages`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          text,
+          recipientUid: messageRecipientUid || null,
+          recipientName: messageRecipientName,
+        }),
+      });
+      const payload = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(payload.error || 'Message could not be sent.');
+      setMessageText('');
+      setMessageEditorVisible(false);
+      Alert.alert(
+        'Message sent',
+        messageRecipientUid
+          ? `Sent to ${messageRecipientName || 'customer'}.`
+          : 'Sent to all clients.',
+      );
+    } catch (messageError) {
+      setError(
+        messageError instanceof Error
+          ? messageError.message
+          : 'Message could not be sent.',
+      );
+    } finally {
+      setMessageSending(false);
     }
   }
 
@@ -831,6 +969,53 @@ function AdminDashboard() {
               />
             ))}
           </SectionCard>
+          <Text className="mx-4 mb-3 mt-5 text-base font-black text-slate-900">Customer Support</Text>
+          <SectionCard style={{ marginHorizontal: 16, overflow: 'hidden' }}>
+            <SettingRow
+              label="Support email"
+              value={supportEmail}
+              onPress={() => {
+                setSupportDraftEmail(supportEmail);
+                setSupportDraftPhone(supportPhone);
+                setSupportDraftWhatsApp(supportWhatsApp);
+                setSupportEditorVisible(true);
+              }}
+              border
+            />
+            <SettingRow
+              label="Support phone"
+              value={supportPhone || 'Not set'}
+              onPress={() => {
+                setSupportDraftEmail(supportEmail);
+                setSupportDraftPhone(supportPhone);
+                setSupportDraftWhatsApp(supportWhatsApp);
+                setSupportEditorVisible(true);
+              }}
+              border
+            />
+            <SettingRow
+              label="WhatsApp"
+              value={supportWhatsApp || 'Not set'}
+              onPress={() => {
+                setSupportDraftEmail(supportEmail);
+                setSupportDraftPhone(supportPhone);
+                setSupportDraftWhatsApp(supportWhatsApp);
+                setSupportEditorVisible(true);
+              }}
+              border={false}
+            />
+          </SectionCard>
+          <Text className="mx-4 mb-3 mt-5 text-base font-black text-slate-900">Messages</Text>
+          <SectionCard style={{ marginHorizontal: 16, padding: 16 }}>
+            <Text className="text-sm text-slate-600">
+              Send a general announcement or a private message to one customer.
+            </Text>
+            <PrimaryButton
+              label="Compose message"
+              onPress={() => void openMessageComposer()}
+              style={{ marginTop: 12, height: 48, borderRadius: 12 }}
+            />
+          </SectionCard>
           <PrimaryButton
             label="Back to Customer View"
             onPress={() => router.push('/(tabs)')}
@@ -930,6 +1115,168 @@ function AdminDashboard() {
                 disabled={thresholdSaving}
                 loading={thresholdSaving}
                 onPress={() => void saveShippingThreshold()}
+                style={{ flex: 1, height: 48, borderRadius: 12 }}
+              />
+            </View>
+          </SectionCard>
+        </SafeAreaView>
+      </Modal>
+      <Modal
+        visible={supportEditorVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setSupportEditorVisible(false)}>
+        <SafeAreaView edges={['bottom']} style={styles.thresholdBackdrop}>
+          <Pressable
+            accessibilityLabel="Close support details editor"
+            onPress={() => setSupportEditorVisible(false)}
+            style={styles.thresholdBackdropPressable}
+          />
+          <SectionCard style={styles.thresholdSheet}>
+            <View style={styles.thresholdHeader}>
+              <View style={styles.thresholdHeaderCopy}>
+                <Text style={styles.thresholdTitle}>Customer support details</Text>
+                <Text style={styles.thresholdSubtitle}>
+                  Update how customers contact your store.
+                </Text>
+              </View>
+              <Pressable
+                accessibilityLabel="Close"
+                onPress={() => setSupportEditorVisible(false)}
+                style={styles.thresholdCloseButton}>
+                <Ionicons name="close" size={22} color="#64748B" />
+              </Pressable>
+            </View>
+
+            <Text style={styles.thresholdLabel}>Support email</Text>
+            <TextInput
+              value={supportDraftEmail}
+              onChangeText={setSupportDraftEmail}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              placeholder="support@example.com"
+              style={[styles.thresholdInput, { borderWidth: 1, borderColor: '#E5E7EB', borderRadius: 12, width: '100%' }]}
+            />
+            <Text style={[styles.thresholdLabel, { marginTop: 12 }]}>Support phone</Text>
+            <TextInput
+              value={supportDraftPhone}
+              onChangeText={setSupportDraftPhone}
+              keyboardType="phone-pad"
+              placeholder="+233..."
+              style={[styles.thresholdInput, { borderWidth: 1, borderColor: '#E5E7EB', borderRadius: 12, width: '100%' }]}
+            />
+            <Text style={[styles.thresholdLabel, { marginTop: 12 }]}>WhatsApp number</Text>
+            <TextInput
+              value={supportDraftWhatsApp}
+              onChangeText={setSupportDraftWhatsApp}
+              keyboardType="phone-pad"
+              placeholder="233..."
+              style={[styles.thresholdInput, { borderWidth: 1, borderColor: '#E5E7EB', borderRadius: 12, width: '100%' }]}
+            />
+
+            <View style={styles.thresholdActions}>
+              <Pressable
+                onPress={() => setSupportEditorVisible(false)}
+                style={styles.thresholdCancelButton}>
+                <Text style={styles.thresholdCancelText}>Cancel</Text>
+              </Pressable>
+              <PrimaryButton
+                label={supportSaving ? 'Saving...' : 'Save'}
+                disabled={supportSaving}
+                loading={supportSaving}
+                onPress={() => void saveSupportDetails()}
+                style={{ flex: 1, height: 48, borderRadius: 12 }}
+              />
+            </View>
+          </SectionCard>
+        </SafeAreaView>
+      </Modal>
+      <Modal
+        visible={messageEditorVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setMessageEditorVisible(false)}>
+        <SafeAreaView edges={['bottom']} style={styles.thresholdBackdrop}>
+          <Pressable
+            accessibilityLabel="Close message composer"
+            onPress={() => setMessageEditorVisible(false)}
+            style={styles.thresholdBackdropPressable}
+          />
+          <SectionCard style={[styles.thresholdSheet, { maxHeight: '82%' }]}>
+            <View style={styles.thresholdHeader}>
+              <View style={styles.thresholdHeaderCopy}>
+                <Text style={styles.thresholdTitle}>Compose message</Text>
+                <Text style={styles.thresholdSubtitle}>
+                  Send to everyone or one client.
+                </Text>
+              </View>
+              <Pressable
+                accessibilityLabel="Close"
+                onPress={() => setMessageEditorVisible(false)}
+                style={styles.thresholdCloseButton}>
+                <Ionicons name="close" size={22} color="#64748B" />
+              </Pressable>
+            </View>
+
+            <Text style={styles.thresholdLabel}>Recipients</Text>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ gap: 8, paddingBottom: 8 }}>
+              <PillChip
+                label="All clients"
+                active={!messageRecipientUid}
+                onPress={() => {
+                  setMessageRecipientUid('');
+                  setMessageRecipientName('');
+                }}
+              />
+              {messageUsers.map((customer) => (
+                <PillChip
+                  key={customer.uid}
+                  label={customer.displayName || customer.email}
+                  active={messageRecipientUid === customer.uid}
+                  onPress={() => {
+                    setMessageRecipientUid(customer.uid);
+                    setMessageRecipientName(
+                      customer.displayName || customer.email || 'Customer',
+                    );
+                  }}
+                />
+              ))}
+            </ScrollView>
+
+            <Text style={styles.thresholdLabel}>Message</Text>
+            <TextInput
+              value={messageText}
+              onChangeText={setMessageText}
+              multiline
+              textAlignVertical="top"
+              placeholder="Type an announcement or private message..."
+              style={[
+                styles.thresholdInput,
+                {
+                  height: 120,
+                  width: '100%',
+                  borderWidth: 1,
+                  borderColor: '#E5E7EB',
+                  borderRadius: 12,
+                  paddingTop: 12,
+                },
+              ]}
+            />
+
+            <View style={styles.thresholdActions}>
+              <Pressable
+                onPress={() => setMessageEditorVisible(false)}
+                style={styles.thresholdCancelButton}>
+                <Text style={styles.thresholdCancelText}>Cancel</Text>
+              </Pressable>
+              <PrimaryButton
+                label={messageSending ? 'Sending...' : 'Send'}
+                disabled={messageSending}
+                loading={messageSending}
+                onPress={() => void sendAdminMessage()}
                 style={{ flex: 1, height: 48, borderRadius: 12 }}
               />
             </View>
