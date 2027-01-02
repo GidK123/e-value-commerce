@@ -9,6 +9,7 @@ import { HeroBanner } from '@/components/home/HeroBanner';
 import { ProductGrid } from '@/components/home/ProductGrid';
 import { SearchBar } from '@/components/home/SearchBar';
 import { CATEGORIES, PROMOS } from '@/constants/homeData';
+import { PillChip, SectionCard } from '@/components/ui/Primitives';
 
 import type { Product } from '../../../shared/types';
 
@@ -84,7 +85,8 @@ export default function HomeScreen() {
 
   const header = (
     <>
-      <View className="mx-3 mt-2 flex-row rounded-xl bg-[#FFF5EE] py-3">
+      <SectionCard style={{ marginHorizontal: 12, marginTop: 8 }}>
+      <View className="flex-row py-3">
         <View className="flex-1 flex-row items-center justify-center border-r border-orange-200">
           <Ionicons name="checkmark-circle" size={17} color="#138808" />
           <Text className="ml-1 text-xs font-bold text-slate-800">Free shipping</Text>
@@ -94,11 +96,14 @@ export default function HomeScreen() {
           <Text className="ml-1 text-xs font-bold text-slate-800">Return within 90d</Text>
         </View>
       </View>
-      <View className="mx-3 mt-2 flex-row items-center rounded-xl bg-[#138808] px-4 py-3">
+      </SectionCard>
+      <SectionCard style={{ marginHorizontal: 12, marginTop: 8, backgroundColor: '#138808', borderColor: '#138808' }}>
+      <View className="flex-row items-center px-4 py-3">
         <Ionicons name="shield-checkmark" size={22} color="white" />
         <Text className="ml-2 flex-1 font-bold text-white">Safe payments</Text>
         <Ionicons name="chevron-forward" size={18} color="white" />
       </View>
+      </SectionCard>
       <CategoryPills
         categories={CATEGORIES}
         selected={category}
@@ -144,12 +149,12 @@ export default function HomeScreen() {
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 12, paddingVertical: 12 }}>
         {['All', 'Deals', '5-Star Rated', 'Best-Selling'].map((filter) => (
-          <Pressable
+          <PillChip
             key={filter}
+            label={filter}
+            active={catalogFilter === filter}
             onPress={() => setCatalogFilter(filter)}
-            className={`min-h-[44px] rounded-full border px-4 items-center justify-center ${catalogFilter === filter ? 'border-[#FB7701] bg-[#FFF5EE]' : 'border-slate-200 bg-white'}`}>
-            <Text className={`text-xs font-bold ${catalogFilter === filter ? 'text-[#FB7701]' : 'text-slate-700'}`}>{filter}</Text>
-          </Pressable>
+          />
         ))}
       </ScrollView>
     </>

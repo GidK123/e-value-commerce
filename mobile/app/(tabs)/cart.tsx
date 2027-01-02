@@ -14,6 +14,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useCartStore } from '@/store/cartStore';
+import { EmptyState, PrimaryButton, ScreenHeader, SectionCard } from '@/components/ui/Primitives';
 
 const SHIPPING_THRESHOLD = 50;
 
@@ -102,15 +103,15 @@ export default function CartScreen() {
     <View style={styles.headerContent}>
       {items.length > 0 ? (
         <>
-          <View style={styles.shippingBanner}>
+          <SectionCard style={styles.shippingBanner}>
             <View style={styles.shippingBannerLeft}>
               <Ionicons name="checkmark-circle" size={20} color="#138808" />
               <Text style={styles.shippingBannerText}>Free shipping special for you</Text>
             </View>
             <Text style={styles.limitedText}>Limited-time</Text>
-          </View>
+          </SectionCard>
 
-          <View style={styles.progressCard}>
+          <SectionCard style={styles.progressCard}>
             <View style={styles.progressLabels}>
               <Text style={styles.progressTitle}>Free shipping progress</Text>
               <Text style={styles.progressValue}>
@@ -120,9 +121,9 @@ export default function CartScreen() {
             <View style={styles.progressTrack}>
               <View style={[styles.progressFill, { width: `${shippingProgress * 100}%` }]} />
             </View>
-          </View>
+          </SectionCard>
 
-          <View style={styles.promoCard}>
+          <SectionCard style={styles.promoCard}>
             <Text style={styles.promoTitle}>Promo code</Text>
             <View style={styles.promoRow}>
               <TextInput
@@ -145,7 +146,7 @@ export default function CartScreen() {
             {couponDiscount > 0 ? (
               <Text style={styles.couponSuccess}>Coupon applied: {couponDiscount}% off</Text>
             ) : null}
-          </View>
+          </SectionCard>
         </>
       ) : null}
     </View>
@@ -169,29 +170,29 @@ export default function CartScreen() {
           <Text style={styles.grandTotalValue}>GH₵{total.toFixed(2)}</Text>
         </View>
       </View>
-      <Pressable
+      <PrimaryButton
+        label="Checkout"
         disabled={selectedSubtotal === 0}
         onPress={() => router.push({ pathname: '/checkout', params: { couponCode: couponCode.trim() } })}
-        style={[styles.checkoutButton, selectedSubtotal === 0 ? styles.checkoutDisabled : null]}>
-        <Text style={styles.checkoutText}>Checkout</Text>
-      </Pressable>
+        style={{ minWidth: 132, borderRadius: 26 }}
+      />
     </View>
   ) : undefined;
 
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
-      <View style={styles.headerRow}>
-        <Pressable onPress={() => router.back()} style={styles.headerButton}>
-          <Ionicons name="chevron-back" size={24} color="#111827" />
-        </Pressable>
-        <Pressable
-          onPress={() => selectAll(!allSelected)}
-          style={[styles.checkButton, allSelected ? styles.checkButtonActive : styles.checkButtonInactive]}>
-          {allSelected ? <Ionicons name="checkmark" size={16} color="#FFFFFF" /> : null}
-        </Pressable>
-        <Text style={styles.cartTitle}>Cart ({items.length})</Text>
-        <View style={styles.headerButton} />
-      </View>
+      <ScreenHeader
+        title={`Cart (${items.length})`}
+        onBack={() => router.back()}
+        action={
+          <Pressable
+            onPress={() => selectAll(!allSelected)}
+            accessibilityLabel="Select all cart items"
+            style={[styles.checkButton, allSelected ? styles.checkButtonActive : styles.checkButtonInactive]}>
+            {allSelected ? <Ionicons name="checkmark" size={16} color="#FFFFFF" /> : null}
+          </Pressable>
+        }
+      />
 
       <FlatList
         style={styles.cartScroll}
@@ -199,14 +200,13 @@ export default function CartScreen() {
         keyExtractor={(item) => `${item.productId}-${item.variant?.id ?? 'standard'}`}
         ListHeaderComponent={scrollHeader}
         ListEmptyComponent={
-          <View style={styles.emptyState}>
-            <Ionicons name="cart-outline" size={48} color="#94A3B8" />
-            <Text style={styles.emptyText}>Your cart is empty</Text>
-          </View>
+          <SectionCard style={styles.emptyState}>
+            <EmptyState title="Your cart is empty" subtitle="Add products to continue." icon="cart-outline" />
+          </SectionCard>
         }
         contentContainerStyle={styles.listContent}
         renderItem={({ item }) => (
-          <View style={styles.itemCard}>
+          <SectionCard style={styles.itemCard}>
             <Pressable
               onPress={() => toggleItem(item.productId, item.variant?.id)}
               style={[styles.itemCheck, item.selected ? styles.itemCheckActive : styles.itemCheckInactive]}>
@@ -242,7 +242,7 @@ export default function CartScreen() {
                 </Pressable>
               </View>
             </View>
-          </View>
+          </SectionCard>
         )}
       />
       {footer}

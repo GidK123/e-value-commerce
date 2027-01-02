@@ -17,6 +17,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { FlashDealTimer } from '@/components/home/FlashDealTimer';
 import { useCartStore } from '@/store/cartStore';
+import { PillChip, PrimaryButton, ScreenHeader, SectionCard } from '@/components/ui/Primitives';
 
 import type { Product } from '../../../shared/types';
 
@@ -153,13 +154,7 @@ export default function ProductDetailScreen() {
 
   return (
     <SafeAreaView edges={['top', 'bottom']} className="flex-1 bg-slate-50">
-      <View className="h-12 flex-row items-center px-3">
-        <Pressable
-          onPress={() => router.back()}
-          className="h-12 w-12 items-center justify-center rounded-full bg-white">
-          <Ionicons name="chevron-back" size={24} color="#0f172a" />
-        </Pressable>
-      </View>
+      <ScreenHeader title="Product details" onBack={() => router.back()} />
 
       <ScrollView
         className="flex-1"
@@ -203,7 +198,7 @@ export default function ProductDetailScreen() {
           ))}
         </View>
 
-        <View className="mt-3 rounded-2xl border border-slate-200 bg-white px-4 py-5">
+        <SectionCard style={{ marginTop: 12, paddingHorizontal: 16, paddingVertical: 20 }}>
           <View className="flex-row items-center justify-between">
             <View className="rounded-full bg-rose-50 px-3 py-1">
               <Text className="text-xs font-bold text-rose-600">
@@ -234,39 +229,30 @@ export default function ProductDetailScreen() {
               {product.soldCount.toLocaleString()} sold
             </Text>
           </View>
-        </View>
+        </SectionCard>
 
-        <View className="mt-3 rounded-2xl border border-slate-200 bg-white px-4 py-5">
+        <SectionCard style={{ marginTop: 12, paddingHorizontal: 16, paddingVertical: 20 }}>
           <Text className="text-base font-bold text-slate-900">Choose variant</Text>
           <View className="mt-3 flex-row flex-wrap gap-2">
             {product.variants.map((variant) => {
               const active = variant.id === selectedVariantId;
 
               return (
-                <Pressable
+                <PillChip
                   key={variant.id}
+                  label={`${variant.label}: ${variant.value}`}
+                  active={active}
                   onPress={() => {
                     setSelectedVariantId(variant.id);
                     Haptics.selectionAsync();
                   }}
-                  className={`rounded-xl border px-4 py-3 ${
-                    active
-                      ? 'border-rose-600 bg-rose-50'
-                      : 'border-slate-200 bg-white'
-                  }`}>
-                  <Text
-                    className={`text-sm font-semibold ${
-                      active ? 'text-rose-600' : 'text-slate-700'
-                    }`}>
-                    {variant.label}: {variant.value}
-                  </Text>
-                </Pressable>
+                />
               );
             })}
           </View>
-        </View>
+        </SectionCard>
 
-        <View className="mt-3 rounded-2xl border border-slate-200 bg-white px-4 py-5">
+        <SectionCard style={{ marginTop: 12, paddingHorizontal: 16, paddingVertical: 20 }}>
           <Text className="text-base font-bold text-slate-900">
             Shipping & returns
           </Text>
@@ -281,9 +267,9 @@ export default function ProductDetailScreen() {
               </Text>
             </View>
           </View>
-        </View>
+        </SectionCard>
 
-        <View className="mt-3 rounded-2xl border border-slate-200 bg-white px-4 py-5">
+        <SectionCard style={{ marginTop: 12, paddingHorizontal: 16, paddingVertical: 20 }}>
           <Text className="text-base font-bold text-slate-900">Seller</Text>
           <View className="mt-3 flex-row items-center">
             <View className="h-12 w-12 items-center justify-center rounded-full bg-rose-100">
@@ -297,9 +283,9 @@ export default function ProductDetailScreen() {
             </View>
             <Ionicons name="chevron-forward" size={22} color="#94a3b8" />
           </View>
-        </View>
+        </SectionCard>
 
-        <View className="mt-3 rounded-2xl border border-slate-200 bg-white px-4 py-5">
+        <SectionCard style={{ marginTop: 12, paddingHorizontal: 16, paddingVertical: 20 }}>
           <Text className="text-base font-bold text-slate-900">
             Recent reviews
           </Text>
@@ -316,7 +302,7 @@ export default function ProductDetailScreen() {
               </Text>
             </View>
           ))}
-        </View>
+        </SectionCard>
       </ScrollView>
 
       <View className="flex-row items-center gap-3 border-t border-slate-200 bg-white px-4 py-3">
@@ -337,11 +323,11 @@ export default function ProductDetailScreen() {
             <Ionicons name="add" size={20} color="#334155" />
           </Pressable>
         </View>
-        <Pressable
-          onPress={addToCart}
-          className="h-12 flex-1 items-center justify-center rounded-xl bg-[#FB7701]">
-          <Text className="font-bold text-white">Add to Cart</Text>
-        </Pressable>
+        <PrimaryButton
+          label="Add to Cart"
+          onPress={() => void addToCart()}
+          style={{ flex: 1, height: 48, borderRadius: 12 }}
+        />
       </View>
     </SafeAreaView>
   );

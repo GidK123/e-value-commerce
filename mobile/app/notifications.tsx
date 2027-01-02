@@ -18,6 +18,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
+import { PrimaryButton, ScreenHeader, SectionCard, SettingRow } from '@/components/ui/Primitives';
 
 type NotificationPrefs = {
   orderUpdates: boolean;
@@ -151,28 +152,15 @@ function NotificationsContent() {
 
   return (
     <SafeAreaView edges={['top', 'bottom']} style={styles.screen}>
-      <View style={styles.header}>
-        <Pressable
-          onPress={() => router.back()}
-          accessibilityRole="button"
-          accessibilityLabel="Back"
-          style={({ pressed }) => [
-            styles.headerButton,
-            pressed && styles.pressed,
-          ]}>
-          <Ionicons name="chevron-back" size={24} color="#111827" />
-        </Pressable>
-        <Text style={styles.headerTitle}>Notifications</Text>
-        <View style={styles.headerSpacer} />
-      </View>
+      <ScreenHeader title="Notifications" onBack={() => router.back()} />
 
       {loading ? (
         <View style={styles.loading}>
           <ActivityIndicator color="#FB7701" />
         </View>
       ) : (
-        <ScrollView contentContainerStyle={styles.content}>
-          <View style={styles.card}>
+        <ScrollView contentContainerStyle={[styles.content, { paddingBottom: 100 }]}>
+          <SectionCard style={styles.card}>
             {options.map((option, index) => (
               <View
                 key={option.key}
@@ -198,7 +186,7 @@ function NotificationsContent() {
                 />
               </View>
             ))}
-          </View>
+          </SectionCard>
 
           {registering ? (
             <View style={styles.statusRow}>
@@ -206,17 +194,11 @@ function NotificationsContent() {
               <Text style={styles.statusText}>Setting up push notifications...</Text>
             </View>
           ) : (
-            <Pressable
+            <PrimaryButton
+              label="Enable push notifications"
               onPress={registerPushToken}
-              style={({ pressed }) => [
-                styles.permissionButton,
-                pressed && styles.permissionButtonPressed,
-              ]}>
-              <Ionicons name="notifications-outline" size={20} color="#FB7701" />
-              <Text style={styles.permissionButtonText}>
-                Enable push notifications
-              </Text>
-            </Pressable>
+              style={{ marginTop: 12 }}
+            />
           )}
         </ScrollView>
       )}

@@ -30,6 +30,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { useAuth } from '@/contexts/AuthContext';
 import { auth, db } from '@/lib/firebase';
+import {
+  EmptyState,
+  PillChip,
+  PrimaryButton,
+  SectionCard,
+  SettingRow,
+} from '@/components/ui/Primitives';
 
 import type {
   Order,
@@ -567,11 +574,11 @@ function AdminDashboard() {
               ['Low Stock Alerts', String(lowStock), '#C82027', 'alert-circle-outline'],
             ].map(([label, value, color, icon]) => (
               <View key={label} style={styles.metricWrapper}>
-                <View style={styles.metricCard}>
+                <SectionCard style={styles.metricCard}>
                   <Ionicons name={icon as keyof typeof Ionicons.glyphMap} size={22} color={color} />
                   <Text style={styles.metricLabel}>{label}</Text>
                   <Text style={styles.metricValue}>{value}</Text>
-                </View>
+                </SectionCard>
               </View>
             ))}
           </View>
@@ -581,20 +588,17 @@ function AdminDashboard() {
             contentContainerStyle={styles.quickActionsRow}
             style={styles.quickActionsScroll}>
             {['Add Product', 'Flash Deals', 'Create Coupon', 'Broadcast'].map((label) => (
-              <Pressable
+              <PillChip
                 key={label}
+                label={label}
+                active={false}
                 onPress={() => label === 'Add Product' && (setEditingProduct(null), setEditorVisible(true))}
-                style={({ pressed }) => [
-                  styles.quickAction,
-                  pressed && styles.quickActionPressed,
-                ]}>
-                <Text style={styles.quickActionText}>{label}</Text>
-              </Pressable>
+              />
             ))}
           </ScrollView>
           <Text className="mb-3 text-base font-black text-slate-900">Recent Orders</Text>
           {orders.slice(0, 5).map((order) => (
-            <View key={order.id} className="mb-3 flex-row items-center rounded-2xl bg-white p-4">
+            <SectionCard key={order.id} style={{ marginBottom: 12, padding: 16, flexDirection: 'row', alignItems: 'center' }}>
               <View className="flex-1">
                 <Text className="font-black text-slate-900">#{order.id.slice(-8)}</Text>
                 <Text className="mt-1 text-xs text-slate-500">{order.items.length} items · GH₵{order.total.toFixed(2)}</Text>
@@ -602,7 +606,7 @@ function AdminDashboard() {
               <View className={`rounded-full px-3 py-1.5 ${order.status === 'Delivered' ? 'bg-green-100' : order.status === 'Shipped' ? 'bg-blue-100' : 'bg-orange-100'}`}>
                 <Text className={`text-xs font-bold ${order.status === 'Delivered' ? 'text-[#138808]' : order.status === 'Shipped' ? 'text-blue-700' : 'text-[#FB7701]'}`}>{order.status}</Text>
               </View>
-            </View>
+            </SectionCard>
           ))}
         </ScrollView>
       ) : tab === 'products' ? (
@@ -630,17 +634,17 @@ function AdminDashboard() {
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={{ gap: 8, paddingBottom: 12 }}>
             {['All', 'Active', 'Out of Stock', 'Flash Deals', 'Drafts'].map((filter) => (
-              <Pressable
+              <PillChip
                 key={filter}
+                label={filter}
+                active={productFilter === filter}
                 onPress={() => setProductFilter(filter)}
-                className={`h-11 items-center justify-center rounded-full border px-4 ${productFilter === filter ? 'border-[#FB7701] bg-[#FFF5EE]' : 'border-slate-200 bg-white'}`}>
-                <Text className={`text-xs font-bold ${productFilter === filter ? 'text-[#FB7701]' : 'text-slate-600'}`}>{filter}</Text>
-              </Pressable>
+              />
             ))}
           </ScrollView>
 
           {filteredProducts.map((product) => (
-            <View key={product.id} className="mb-[10px] min-h-[80px] flex-row items-center justify-between rounded-xl bg-white p-3">
+            <SectionCard key={product.id} style={{ marginBottom: 10, minHeight: 80, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 12 }}>
               <View className="min-w-0 flex-1 flex-row items-center">
               {(product.images[0] ?? product.imageUrl) ? (
                 <Image
@@ -684,7 +688,7 @@ function AdminDashboard() {
                   </Pressable>
                 </View>
               </View>
-            </View>
+            </SectionCard>
           ))}
         </ScrollView>
       ) : tab === 'orders' ? (
@@ -694,21 +698,20 @@ function AdminDashboard() {
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingBottom: 12 }}>
             {['All', 'Pending', 'Processing', 'Shipped', 'Delivered'].map((status) => (
-              <Pressable
+              <PillChip
                 key={status}
+                label={status}
+                active={orderFilter === status}
                 onPress={() => setOrderFilter(status)}
-                className={`h-11 items-center justify-center rounded-full border px-3 ${orderFilter === status ? 'border-[#FB7701] bg-[#FB7701]' : 'border-slate-200 bg-white'}`}>
-                <Text className={`text-xs font-bold ${orderFilter === status ? 'text-white' : 'text-slate-700'}`}>{status}</Text>
-              </Pressable>
+              />
             ))}
           </ScrollView>
           {ordersLoaded && filteredAdminOrders.length === 0 ? (
-            <View className="mt-3 min-h-40 items-center justify-center rounded-xl bg-white px-6">
-              <Ionicons name="receipt-outline" size={42} color="#94a3b8" />
-              <Text className="mt-3 text-base font-black text-slate-800">No orders yet</Text>
-            </View>
+            <SectionCard style={{ marginTop: 12 }}>
+              <EmptyState title="No orders yet" subtitle="Paid orders will appear here." icon="receipt-outline" />
+            </SectionCard>
           ) : filteredAdminOrders.map((order) => (
-            <View key={order.id} className="mb-3 rounded-2xl bg-white p-4">
+            <SectionCard key={order.id} style={{ marginBottom: 12, padding: 16 }}>
               {statusMessage.length > 0 ? (
                 <Text className="mb-2 text-xs font-bold text-[#138808]">
                   {statusMessage}
@@ -725,61 +728,41 @@ function AdminDashboard() {
                 showsHorizontalScrollIndicator={false}
                 contentContainerStyle={{ gap: 8, paddingVertical: 4 }}>
                 {ORDER_STATUSES.map((status) => (
-                  <Pressable
+                  <PillChip
                     key={status}
-                    disabled={updatingOrderId === order.id}
+                    label={status}
+                    active={order.status === status}
                     onPress={() => updateStatus(order, status)}
-                    className={`h-10 items-center justify-center rounded-full border px-3 ${
-                      order.status === status
-                        ? 'border-[#FB7701] bg-[#FB7701]'
-                        : 'border-slate-200 bg-white'
-                    }`}>
-                    <Text
-                      className={`text-xs font-bold ${
-                        order.status === status
-                          ? 'text-white'
-                          : 'text-slate-700'
-                      }`}>
-                      {status}
-                    </Text>
-                  </Pressable>
+                  />
                 ))}
               </ScrollView>
-            </View>
+            </SectionCard>
           ))}
         </ScrollView>
       ) : (
         <ScrollView contentContainerStyle={{ paddingBottom: 100 }}>
           <Text className="mx-4 mb-3 mt-4 text-base font-black text-slate-900">Store Control</Text>
-          <View className="mx-4 overflow-hidden rounded-[14px] bg-white">
+          <SectionCard style={{ marginHorizontal: 16, overflow: 'hidden' }}>
             {[
               ['Free shipping threshold', 'GH₵350'],
               ['Flash deal countdown', '6 hours'],
               ['Default currency', 'GHS'],
               ['Payment gateway', 'Mobile Money / Card'],
             ].map(([label, value], index) => (
-              <View
+              <SettingRow
                 key={label}
-                className={`min-h-[56px] flex-row items-center justify-between px-4 ${index > 0 ? 'border-t border-slate-100' : ''}`}>
-                <Text className="flex-1 pr-3 font-bold text-slate-800">{label}</Text>
-                <View className="flex-row items-center">
-                  <Text className="mr-2 text-xs font-semibold text-slate-500">{value}</Text>
-                  {label === 'Store status' ? (
-                    <View className="h-7 w-12 justify-center rounded-full bg-[#138808] px-1">
-                      <View className="h-5 w-5 self-end rounded-full bg-white" />
-                    </View>
-                  ) : (
-                    <Ionicons name="chevron-forward" size={18} color="#94a3b8" />
-                  )}
-                </View>
-              </View>
+                label={label}
+                value={value}
+                onPress={() => {}}
+                border={index < 3}
+              />
             ))}
-          </View>
-          <Pressable
+          </SectionCard>
+          <PrimaryButton
+            label="Back to Customer View"
             onPress={() => router.push('/(tabs)')}
-            className="mx-4 mt-5 h-[50px] items-center justify-center rounded-xl border border-orange-200 bg-[#FFF5EE]">
-            <Text className="font-bold text-[#FB7701]">Back to Customer View</Text>
-          </Pressable>
+            style={{ marginHorizontal: 16, marginTop: 20, backgroundColor: '#FFF5EE', borderWidth: 1, borderColor: '#FED7AA' }}
+          />
         </ScrollView>
       )}
 

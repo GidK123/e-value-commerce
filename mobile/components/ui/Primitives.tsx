@@ -54,12 +54,14 @@ export function SettingRow({
   icon,
   onPress,
   border = true,
+  right,
 }: {
   label: string;
   value?: string;
   icon?: keyof typeof Ionicons.glyphMap;
   onPress?: () => void;
   border?: boolean;
+  right?: ReactNode;
 }) {
   const content = (
     <>
@@ -73,6 +75,7 @@ export function SettingRow({
       </View>
       <View style={styles.settingRight}>
         {value ? <Text style={styles.settingValue}>{value}</Text> : null}
+        {right}
         {onPress ? (
           <Ionicons name="chevron-forward" size={18} color={theme.colors.softMuted} />
         ) : null}

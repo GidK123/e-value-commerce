@@ -6,6 +6,7 @@ import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
+import { PillChip, ScreenHeader, SectionCard, SettingRow } from '@/components/ui/Primitives';
 
 const STORAGE_KEY = '@megstep/accessibility-preferences';
 
@@ -52,23 +53,10 @@ function AccessibilityContent() {
     <SafeAreaView
       edges={['top', 'bottom']}
       style={{ flex: 1, backgroundColor: background }}>
-      <View style={styles.header}>
-        <Pressable
-          onPress={() => router.back()}
-          accessibilityRole="button"
-          accessibilityLabel="Back"
-          style={({ pressed }) => [
-            styles.headerButton,
-            pressed && styles.pressed,
-          ]}>
-          <Ionicons name="chevron-back" size={24} color="#111827" />
-        </Pressable>
-        <Text style={styles.headerTitle}>Accessibility</Text>
-        <View style={styles.headerSpacer} />
-      </View>
+      <ScreenHeader title="Accessibility" onBack={() => router.back()} />
 
       <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.card}>
+        <SectionCard style={styles.card}>
           <Text
             style={[
               styles.sectionTitle,
@@ -92,70 +80,54 @@ function AccessibilityContent() {
             ].map((scale) => {
               const selected = preferences.fontScale === scale.value;
               return (
-                <Pressable
+                <PillChip
                   key={scale.label}
+                  label={scale.label}
+                  active={selected}
                   onPress={() =>
                     updatePreferences({
                       ...preferences,
                       fontScale: scale.value,
                     })
                   }
-                  style={({ pressed }) => [
-                    styles.scaleButton,
-                    selected && styles.scaleButtonSelected,
-                    pressed && styles.pressed,
-                  ]}>
-                  <Text
-                    style={[
-                      styles.scaleText,
-                      selected && styles.scaleTextSelected,
-                    ]}>
-                    {scale.label}
-                  </Text>
-                </Pressable>
+                />
               );
             })}
           </View>
-        </View>
+        </SectionCard>
 
-        <View style={styles.card}>
-          <View style={styles.settingRow}>
-            <View style={styles.settingCopy}>
-              <Text style={[styles.settingTitle, { color: contrastText }]}>
-                Reduce Motion
-              </Text>
-              <Text style={styles.settingDescription}>
-                Minimize non-essential interface animations
-              </Text>
-            </View>
-            <Switch
-              value={preferences.reduceMotion}
-              onValueChange={(value) =>
-                updatePreferences({ ...preferences, reduceMotion: value })
-              }
-              trackColor={{ false: '#CBD5E1', true: '#FD9A66' }}
-              thumbColor={preferences.reduceMotion ? '#FB7701' : '#F8FAFC'}
-            />
-          </View>
-          <View style={[styles.settingRow, styles.settingBorder]}>
-            <View style={styles.settingCopy}>
-              <Text style={[styles.settingTitle, { color: contrastText }]}>
-                High Contrast
-              </Text>
-              <Text style={styles.settingDescription}>
-                Increase contrast for text and controls
-              </Text>
-            </View>
-            <Switch
-              value={preferences.highContrast}
-              onValueChange={(value) =>
-                updatePreferences({ ...preferences, highContrast: value })
-              }
-              trackColor={{ false: '#CBD5E1', true: '#FD9A66' }}
-              thumbColor={preferences.highContrast ? '#FB7701' : '#F8FAFC'}
-            />
-          </View>
-        </View>
+        <SectionCard style={styles.card}>
+          <SettingRow
+            label="Reduce Motion"
+            value={preferences.reduceMotion ? 'On' : 'Off'}
+            border
+            right={
+              <Switch
+                value={preferences.reduceMotion}
+                onValueChange={(value) =>
+                  updatePreferences({ ...preferences, reduceMotion: value })
+                }
+                trackColor={{ false: '#CBD5E1', true: '#FD9A66' }}
+                thumbColor={preferences.reduceMotion ? '#FB7701' : '#F8FAFC'}
+              />
+            }
+          />
+          <SettingRow
+            label="High Contrast"
+            value={preferences.highContrast ? 'On' : 'Off'}
+            border={false}
+            right={
+              <Switch
+                value={preferences.highContrast}
+                onValueChange={(value) =>
+                  updatePreferences({ ...preferences, highContrast: value })
+                }
+                trackColor={{ false: '#CBD5E1', true: '#FD9A66' }}
+                thumbColor={preferences.highContrast ? '#FB7701' : '#F8FAFC'}
+              />
+            }
+          />
+        </SectionCard>
       </ScrollView>
     </SafeAreaView>
   );
