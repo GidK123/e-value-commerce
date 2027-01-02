@@ -4,15 +4,17 @@ import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CATEGORIES } from '@/constants/homeData';
+import { ScreenHeader, SectionCard } from '@/components/ui/Primitives';
 
 export default function CategoriesScreen() {
   const [active, setActive] = useState<string>(CATEGORIES[1]);
   return (
     <SafeAreaView edges={['top']} className="flex-1 bg-white">
-      <View className="px-3 pb-2">
-        <View className="flex-row items-center rounded-full border-[1.5px] border-black px-4">
+      <ScreenHeader title="Categories" onBack={() => {}} action={<View />} />
+      <View className="px-3 pb-2 pt-2">
+        <View className="h-12 flex-row items-center rounded-full border border-[#E5E7EB] bg-white px-4">
           <Ionicons name="search" size={20} color="#111827" />
-          <TextInput className="h-11 flex-1 px-2" placeholder="Search categories" />
+          <TextInput className="h-11 flex-1 px-3 text-slate-900" placeholder="Search categories" />
           <Ionicons name="camera-outline" size={20} color="#111827" />
         </View>
       </View>
@@ -32,7 +34,7 @@ export default function CategoriesScreen() {
             );
           })}
         </ScrollView>
-        <ScrollView className="w-[72%]" contentContainerStyle={{ padding: 10 }}>
+        <ScrollView className="w-[72%] bg-[#F5F6F8]" contentContainerStyle={{ padding: 10, paddingBottom: 100 }}>
           <Text className="mb-3 text-base font-black text-slate-900">{active}</Text>
           <View className="flex-row flex-wrap">
             {Array.from({ length: 12 }).map((_, index) => (

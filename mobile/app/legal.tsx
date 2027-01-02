@@ -5,6 +5,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
+import { ScreenHeader, SectionCard } from '@/components/ui/Primitives';
 
 type Policy = 'Terms of Service' | 'Privacy Policy' | 'Return/Refund Policy';
 
@@ -37,20 +38,7 @@ function LegalContent() {
 
   return (
     <SafeAreaView edges={['top', 'bottom']} style={styles.screen}>
-      <View style={styles.header}>
-        <Pressable
-          onPress={() => router.back()}
-          accessibilityRole="button"
-          accessibilityLabel="Back"
-          style={({ pressed }) => [
-            styles.headerButton,
-            pressed && styles.pressed,
-          ]}>
-          <Ionicons name="chevron-back" size={24} color="#111827" />
-        </Pressable>
-        <Text style={styles.headerTitle}>Legal terms & policies</Text>
-        <View style={styles.headerSpacer} />
-      </View>
+      <ScreenHeader title="Legal terms & policies" onBack={() => router.back()} />
 
       <View style={styles.tabs}>
         {policies.map((policy) => (

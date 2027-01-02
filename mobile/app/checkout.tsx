@@ -17,6 +17,11 @@ import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { useAuth } from '@/contexts/AuthContext';
 import { auth } from '@/lib/firebase';
 import { useCartStore } from '@/store/cartStore';
+import {
+  PrimaryButton,
+  ScreenHeader,
+  SectionCard,
+} from '@/components/ui/Primitives';
 
 import type { Address } from '../shared/types';
 
@@ -215,18 +220,12 @@ function CheckoutContent() {
 
   return (
     <SafeAreaView edges={['top', 'bottom']} style={styles.screen}>
-      <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.headerButton}>
-          <Ionicons name="chevron-back" size={24} color="#111827" />
-        </Pressable>
-        <Text style={styles.headerTitle}>Checkout</Text>
-        <View style={styles.headerSpacer} />
-      </View>
+      <ScreenHeader title="Checkout" onBack={() => router.back()} />
 
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}>
-        <View style={styles.card}>
+        <SectionCard style={styles.card}>
           <Text style={styles.cardTitle}>Shipping address</Text>
           <View style={styles.fieldFull}>
             <Text style={styles.fieldLabel}>Full name</Text>
@@ -273,9 +272,9 @@ function CheckoutContent() {
               <TextInput value={address.country} onChangeText={(value) => setAddressField('country', value)} style={styles.input} />
             </View>
           </View>
-        </View>
+        </SectionCard>
 
-        <View style={styles.card}>
+        <SectionCard style={styles.card}>
           <Text style={styles.cardTitle}>Order summary</Text>
           <View style={styles.summaryRow}>
             <Text style={styles.summaryLabel}>Items</Text>
@@ -285,7 +284,7 @@ function CheckoutContent() {
             <Text style={styles.summaryLabel}>Subtotal</Text>
             <Text style={styles.summaryValue}>GH₵{subtotal.toFixed(2)}</Text>
           </View>
-        </View>
+        </SectionCard>
 
         {error ? (
           <View style={styles.errorBanner}>
@@ -294,16 +293,13 @@ function CheckoutContent() {
           </View>
         ) : null}
 
-        <Pressable
+        <PrimaryButton
+          label="Pay with Paystack"
+          onPress={() => void initializePayment()}
+          loading={loading}
           disabled={loading}
-          onPress={initializePayment}
-          style={[styles.payButton, loading ? styles.payButtonDisabled : null]}>
-          {loading ? (
-            <ActivityIndicator color="#FFFFFF" />
-          ) : (
-            <Text style={styles.payButtonText}>Pay with Paystack</Text>
-          )}
-        </Pressable>
+          style={{ marginTop: 16 }}
+        />
       </ScrollView>
     </SafeAreaView>
   );

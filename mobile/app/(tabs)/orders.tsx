@@ -225,7 +225,7 @@ function OrdersContent() {
       <FlatList
         data={orders}
         keyExtractor={(order) => order.id}
-        contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
+        contentContainerStyle={{ padding: 16, paddingBottom: 100 }}
         ListHeaderComponent={
           <View className="mb-4">
             <Text className="text-2xl font-black text-slate-900">

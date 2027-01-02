@@ -2,25 +2,17 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { ScreenHeader, SectionCard } from '@/components/ui/Primitives';
 
 export default function AboutScreen() {
   const router = useRouter();
 
   return (
     <SafeAreaView edges={['top', 'bottom']} className="flex-1 bg-slate-50">
-      <View className="h-14 flex-row items-center border-b border-slate-100 bg-white px-3">
-        <Pressable
-          onPress={() => router.back()}
-          className="h-12 w-12 items-center justify-center">
-          <Ionicons name="chevron-back" size={24} color="#111827" />
-        </Pressable>
-        <Text className="flex-1 pr-12 text-center text-lg font-black text-slate-900">
-          About this app
-        </Text>
-      </View>
+      <ScreenHeader title="About this app" onBack={() => router.back()} />
 
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 32 }}>
-        <View className="rounded-2xl bg-white p-5">
+        <SectionCard style={{ padding: 20 }}>
           <View className="mb-4 h-16 w-16 items-center justify-center rounded-2xl bg-[#FFF5EE]">
             <Ionicons name="bag" size={34} color="#FB7701" />
           </View>
@@ -83,7 +75,7 @@ export default function AboutScreen() {
           <Text className="mt-3 text-sm leading-6 text-slate-600">
             Questions? Contact us at support@megstep.com
           </Text>
-        </View>
+        </SectionCard>
       </ScrollView>
     </SafeAreaView>
   );

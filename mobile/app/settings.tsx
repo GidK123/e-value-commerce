@@ -17,6 +17,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { useAuth } from '@/contexts/AuthContext';
 import { auth } from '@/lib/firebase';
+import {
+  ScreenHeader,
+  SectionCard,
+  SettingRow,
+} from '@/components/ui/Primitives';
 
 const securityItems = [
   ['Account security', 'shield-checkmark'],
@@ -141,20 +146,12 @@ function SettingsContent() {
 
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
-      <View style={styles.header}>
-        <Pressable
-          onPress={() => router.back()}
-          style={styles.headerButton}>
-          <Ionicons name="chevron-back" size={24} color="#111827" />
-        </Pressable>
-        <Text style={styles.headerTitle}>Settings</Text>
-        <View style={styles.headerSpacer} />
-      </View>
+      <ScreenHeader title="Settings" onBack={() => router.back()} />
 
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}>
-        <View style={styles.securityCard}>
+        <SectionCard style={styles.securityCard}>
           <Text style={styles.securityTitle}>Your account is protected</Text>
           <Text style={styles.securitySubtitle}>
             {user?.displayName || 'Customer'} · {user?.email}
@@ -168,7 +165,7 @@ function SettingsContent() {
               </View>
             ))}
           </View>
-        </View>
+        </SectionCard>
 
         {optionGroups.map((group, groupIndex) => (
           <View

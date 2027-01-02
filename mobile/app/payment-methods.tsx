@@ -11,6 +11,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { useCartStore } from '@/store/cartStore';
+import {
+  PrimaryButton,
+  ScreenHeader,
+  SectionCard,
+} from '@/components/ui/Primitives';
 
 const options = [
   ['Card', 'Visa, Mastercard and other debit or credit cards', 'card-outline'],
@@ -30,18 +35,12 @@ function PaymentMethodsContent() {
 
   return (
     <SafeAreaView edges={['top', 'bottom']} style={styles.screen}>
-      <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.headerButton}>
-          <Ionicons name="chevron-back" size={24} color="#111827" />
-        </Pressable>
-        <Text style={styles.headerTitle}>Payment methods</Text>
-        <View style={styles.headerSpacer} />
-      </View>
+      <ScreenHeader title="Payment methods" onBack={() => router.back()} />
 
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}>
-        <View style={styles.trustCard}>
+        <SectionCard style={styles.trustCard}>
           <View style={styles.trustHeadingRow}>
             <Ionicons name="shield-checkmark" size={24} color="#138808" />
             <Text style={styles.trustHeading}>Secured by Paystack</Text>
@@ -49,7 +48,7 @@ function PaymentMethodsContent() {
           <Text style={styles.trustText}>
             Choose Card, Mobile Money or Bank Transfer when Paystack opens.
           </Text>
-        </View>
+        </SectionCard>
 
         {options.map(([title, subtitle, icon]) => (
           <Pressable
@@ -69,11 +68,10 @@ function PaymentMethodsContent() {
       </ScrollView>
 
       <View style={styles.footer}>
-        <Pressable onPress={continueToPayment} style={styles.bottomButton}>
-          <Text style={styles.bottomButtonText}>
-            {hasSelectedItems ? 'Continue to Paystack' : 'Go to Cart'}
-          </Text>
-        </Pressable>
+        <PrimaryButton
+          label={hasSelectedItems ? 'Continue to Paystack' : 'Go to Cart'}
+          onPress={continueToPayment}
+        />
       </View>
     </SafeAreaView>
   );

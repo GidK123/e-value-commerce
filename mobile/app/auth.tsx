@@ -30,6 +30,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/contexts/AuthContext';
 import { auth, db } from '@/lib/firebase';
+import { PrimaryButton, SectionCard } from '@/components/ui/Primitives';
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -164,7 +165,7 @@ export default function AuthScreen() {
             </Text>
           </View>
 
-          <View style={styles.card}>
+          <SectionCard style={styles.card}>
             {mode === 'signup' && (
               <TextInput
                 value={displayName}
@@ -194,21 +195,13 @@ export default function AuthScreen() {
               <Text style={styles.error}>{error}</Text>
             )}
 
-            <Pressable
+            <PrimaryButton
+              label={mode === 'signin' ? 'Sign In' : 'Create Account'}
+              onPress={() => void submitEmailPassword()}
+              loading={loading}
               disabled={loading}
-              onPress={submitEmailPassword}
-              style={({ pressed }) => [
-                styles.primaryButton,
-                pressed && styles.primaryButtonPressed,
-              ]}>
-              {loading ? (
-                <ActivityIndicator color="white" />
-              ) : (
-                <Text style={styles.primaryButtonText}>
-                  {mode === 'signin' ? 'Sign In' : 'Create Account'}
-                </Text>
-              )}
-            </Pressable>
+              style={{ marginTop: 8 }}
+            />
 
             <View style={styles.dividerRow}>
               <View style={styles.divider} />
@@ -254,7 +247,7 @@ export default function AuthScreen() {
                   : 'Already have an account? Sign in'}
               </Text>
             </Pressable>
-          </View>
+          </SectionCard>
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>

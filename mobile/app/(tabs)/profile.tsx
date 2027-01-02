@@ -258,7 +258,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 32,
   },
   signInText: { color: '#FFFFFF', fontWeight: '800' },
-  scrollContent: { paddingBottom: 30 },
+  scrollContent: { paddingBottom: 100 },
   profileHeader: {
     backgroundColor: '#FFFFFF',
     paddingHorizontal: 16,
