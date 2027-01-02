@@ -8,8 +8,10 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDoc,
   onSnapshot,
   serverTimestamp,
+  setDoc,
   updateDoc,
 } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
@@ -397,6 +399,10 @@ function AdminDashboard() {
   const [orderFilter, setOrderFilter] = useState('All');
   const [updatingOrderId, setUpdatingOrderId] = useState('');
   const [statusMessage, setStatusMessage] = useState('');
+  const [shippingThreshold, setShippingThreshold] = useState(350);
+  const [thresholdDraft, setThresholdDraft] = useState('350');
+  const [thresholdEditorVisible, setThresholdEditorVisible] = useState(false);
+  const [thresholdSaving, setThresholdSaving] = useState(false);
 
   useEffect(
     () =>
@@ -427,6 +433,66 @@ function AdminDashboard() {
       ),
     [],
   );
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadStoreSettings() {
+      try {
+        const snapshot = await getDoc(doc(db, 'storeSettings', 'main'));
+        const value = Number(snapshot.data()?.freeShippingThreshold);
+        if (!cancelled && Number.isFinite(value) && value >= 0) {
+          setShippingThreshold(value);
+          setThresholdDraft(String(value));
+        }
+      } catch (settingsError) {
+        if (!cancelled) {
+          setError(
+            settingsError instanceof Error
+              ? settingsError.message
+              : 'Store settings could not be loaded.',
+          );
+        }
+      }
+    }
+
+    void loadStoreSettings();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function saveShippingThreshold() {
+    const nextValue = Number(thresholdDraft);
+    if (!Number.isFinite(nextValue) || nextValue < 0) {
+      Alert.alert('Invalid amount', 'Enter a valid shipping threshold.');
+      return;
+    }
+
+    setThresholdSaving(true);
+    try {
+      await setDoc(
+        doc(db, 'storeSettings', 'main'),
+        { freeShippingThreshold: nextValue },
+        { merge: true },
+      );
+      setShippingThreshold(nextValue);
+      setThresholdEditorVisible(false);
+      setStatusMessage(`Free shipping threshold changed to GH₵${nextValue.toFixed(2)}`);
+      Alert.alert(
+        'Threshold updated',
+        `Free shipping now starts at GH₵${nextValue.toFixed(2)}.`,
+      );
+    } catch (settingsError) {
+      setError(
+        settingsError instanceof Error
+          ? settingsError.message
+          : 'Shipping threshold could not be updated.',
+      );
+    } finally {
+      setThresholdSaving(false);
+    }
+  }
 
   async function loadOrders() {
     try {
@@ -744,7 +810,7 @@ function AdminDashboard() {
           <Text className="mx-4 mb-3 mt-4 text-base font-black text-slate-900">Store Control</Text>
           <SectionCard style={{ marginHorizontal: 16, overflow: 'hidden' }}>
             {[
-              ['Free shipping threshold', 'GH₵350'],
+              ['Free shipping threshold', `GH₵${shippingThreshold.toFixed(2)}`],
               ['Flash deal countdown', '6 hours'],
               ['Default currency', 'GHS'],
               ['Payment gateway', 'Mobile Money / Card'],
@@ -753,7 +819,14 @@ function AdminDashboard() {
                 key={label}
                 label={label}
                 value={value}
-                onPress={() => {}}
+                onPress={
+                  label === 'Free shipping threshold'
+                    ? () => {
+                        setThresholdDraft(String(shippingThreshold));
+                        setThresholdEditorVisible(true);
+                      }
+                    : undefined
+                }
                 border={index < 3}
               />
             ))}
@@ -803,6 +876,43 @@ function AdminDashboard() {
         visible={editorVisible}
         onClose={() => setEditorVisible(false)}
       />
+      <Modal
+        visible={thresholdEditorVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setThresholdEditorVisible(false)}>
+        <View className="flex-1 items-center justify-center bg-black/40 px-5">
+          <View className="w-full rounded-2xl bg-white p-5">
+            <Text className="text-lg font-black text-slate-900">
+              Free shipping threshold
+            </Text>
+            <Text className="mt-2 text-sm text-slate-500">
+              Enter the minimum cart amount for free shipping.
+            </Text>
+            <TextInput
+              value={thresholdDraft}
+              onChangeText={setThresholdDraft}
+              keyboardType="decimal-pad"
+              placeholder="350.00"
+              className="mt-4 h-12 rounded-xl border border-slate-200 px-4 text-slate-900"
+            />
+            <View className="mt-4 flex-row gap-3">
+              <Pressable
+                onPress={() => setThresholdEditorVisible(false)}
+                className="h-12 flex-1 items-center justify-center rounded-xl border border-slate-200">
+                <Text className="font-bold text-slate-700">Cancel</Text>
+              </Pressable>
+              <PrimaryButton
+                label={thresholdSaving ? 'Saving...' : 'Save'}
+                disabled={thresholdSaving}
+                loading={thresholdSaving}
+                onPress={() => void saveShippingThreshold()}
+                style={{ flex: 1, height: 48 }}
+              />
+            </View>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }

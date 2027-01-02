@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
+import { useEffect } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -15,8 +16,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useCartStore } from '@/store/cartStore';
 import { EmptyState, PrimaryButton, ScreenHeader, SectionCard } from '@/components/ui/Primitives';
+import { db } from '@/lib/firebase';
+import { doc, getDoc, onSnapshot } from 'firebase/firestore';
 
-const SHIPPING_THRESHOLD = 50;
+const DEFAULT_SHIPPING_THRESHOLD = 350;
 
 function isCouponResponse(value: unknown): value is { discountPercent: number } {
   return (
@@ -38,6 +41,42 @@ export default function CartScreen() {
   const [couponDiscount, setCouponDiscount] = useState(0);
   const [couponError, setCouponError] = useState('');
   const [validating, setValidating] = useState(false);
+  const [shippingThreshold, setShippingThreshold] = useState(
+    DEFAULT_SHIPPING_THRESHOLD,
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadInitialThreshold() {
+      try {
+        const snapshot = await getDoc(doc(db, 'storeSettings', 'main'));
+        const value = Number(snapshot.data()?.freeShippingThreshold);
+        if (!cancelled && Number.isFinite(value) && value >= 0) {
+          setShippingThreshold(value);
+        }
+      } catch {
+        if (!cancelled) setShippingThreshold(DEFAULT_SHIPPING_THRESHOLD);
+      }
+    }
+
+    void loadInitialThreshold();
+    const unsubscribe = onSnapshot(
+      doc(db, 'storeSettings', 'main'),
+      (snapshot) => {
+        const value = Number(snapshot.data()?.freeShippingThreshold);
+        if (Number.isFinite(value) && value >= 0) {
+          setShippingThreshold(value);
+        }
+      },
+      () => setShippingThreshold(DEFAULT_SHIPPING_THRESHOLD),
+    );
+
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
+  }, []);
 
   const selectedSubtotal = useMemo(
     () =>
@@ -47,7 +86,7 @@ export default function CartScreen() {
     [items],
   );
   const allSelected = items.length > 0 && items.every((item) => item.selected);
-  const shippingProgress = Math.min(1, selectedSubtotal / SHIPPING_THRESHOLD);
+  const shippingProgress = Math.min(1, selectedSubtotal / shippingThreshold);
   const discountAmount = selectedSubtotal * (couponDiscount / 100);
   const total = Math.max(0, selectedSubtotal - discountAmount);
 
@@ -115,7 +154,7 @@ export default function CartScreen() {
             <View style={styles.progressLabels}>
               <Text style={styles.progressTitle}>Free shipping progress</Text>
               <Text style={styles.progressValue}>
-                GH₵{selectedSubtotal.toFixed(2)} / GH₵{SHIPPING_THRESHOLD}
+                GH₵{selectedSubtotal.toFixed(2)} / GH₵{shippingThreshold.toFixed(2)}
               </Text>
             </View>
             <View style={styles.progressTrack}>
