@@ -65,6 +65,7 @@ export default async function handler(
         return secondDate - firstDate;
       });
 
+    console.log('ADMIN ORDERS count:', orders.length);
     return response.status(200).json({ orders });
   } catch (error: unknown) {
     if (error instanceof AuthenticationError) {

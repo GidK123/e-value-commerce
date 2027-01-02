@@ -4,6 +4,8 @@ import { getFirestore } from 'firebase-admin/firestore';
 
 console.log('BACKEND FIREBASE_PROJECT_ID:', process.env.FIREBASE_PROJECT_ID);
 
+let firestoreSettingsConfigured = false;
+
 function normalizePrivateKey(): string {
   if (!process.env.FIREBASE_PRIVATE_KEY) {
     console.log('MISSING FIREBASE_PRIVATE_KEY');
@@ -49,7 +51,7 @@ export function getAdminApp() {
     );
   }
 
-  return (
+  const app =
     getApps()[0] ??
     initializeApp({
       credential: cert({
@@ -58,8 +60,14 @@ export function getAdminApp() {
         privateKey,
       }),
       projectId,
-    })
-  );
+    });
+
+  if (!firestoreSettingsConfigured) {
+    getFirestore(app).settings({ ignoreUndefinedProperties: true });
+    firestoreSettingsConfigured = true;
+  }
+
+  return app;
 }
 
 export function getAdminAuth() {
@@ -67,7 +75,5 @@ export function getAdminAuth() {
 }
 
 export function getAdminDb() {
-  const firestore = getFirestore(getAdminApp());
-  firestore.settings({ ignoreUndefinedProperties: true });
-  return firestore;
+  return getFirestore(getAdminApp());
 }

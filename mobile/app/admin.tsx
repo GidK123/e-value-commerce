@@ -381,6 +381,7 @@ function AdminDashboard() {
   const [tab, setTab] = useState<'overview' | 'products' | 'orders' | 'settings'>('overview');
   const [products, setProducts] = useState<Product[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
+  const [ordersLoaded, setOrdersLoaded] = useState(false);
   const [editorVisible, setEditorVisible] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [error, setError] = useState('');
@@ -432,14 +433,23 @@ function AdminDashboard() {
         });
         const payload = await response.json() as { orders?: Order[]; error?: string };
         if (!response.ok) throw new Error(payload.error || 'Orders fetch failed.');
-        if (!cancelled) setOrders(Array.isArray(payload.orders) ? payload.orders : []);
+        if (!cancelled) {
+          const nextOrders = Array.isArray(payload.orders) ? payload.orders : [];
+          console.log('ADMIN ORDERS got:', nextOrders.length);
+          setOrders(nextOrders);
+          setOrdersLoaded(true);
+          setError('');
+        }
       } catch (ordersError) {
         if (!cancelled) {
-          setError(
+          const message =
             ordersError instanceof Error
               ? ordersError.message
-              : 'Orders fetch failed.',
-          );
+              : 'Orders fetch failed.';
+          console.error('ADMIN ORDERS fetch failed:', message);
+          setOrders([]);
+          setOrdersLoaded(false);
+          setError(message);
         }
       }
     }
@@ -679,7 +689,7 @@ function AdminDashboard() {
               </Pressable>
             ))}
           </ScrollView>
-          {filteredAdminOrders.length === 0 ? (
+          {ordersLoaded && filteredAdminOrders.length === 0 ? (
             <View className="mt-3 min-h-40 items-center justify-center rounded-xl bg-white px-6">
               <Ionicons name="receipt-outline" size={42} color="#94a3b8" />
               <Text className="mt-3 text-base font-black text-slate-800">No orders yet</Text>
