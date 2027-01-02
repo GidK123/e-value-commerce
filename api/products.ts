@@ -14,30 +14,52 @@ function getProductsDb() {
   let privateKey = '';
 
   if (process.env.FIREBASE_PRIVATE_KEY_BASE64) {
-    privateKey = Buffer.from(
-      process.env.FIREBASE_PRIVATE_KEY_BASE64,
-      'base64',
-    ).toString('utf-8');
-    privateKey = privateKey.replace(/\\n/g, '\n').trim();
+    let pkRaw = process.env.FIREBASE_PRIVATE_KEY_BASE64
+      .trim()
+      .replace(/^"|"$/g, '');
+    let decoded = pkRaw.includes('-----')
+      ? pkRaw
+      : Buffer.from(pkRaw, 'base64').toString('utf-8');
+    let body = decoded
+      .replace(/-----BEGIN PRIVATE KEY-----/g, '')
+      .replace(/-----END PRIVATE KEY-----/g, '')
+      .replace(/\\n/g, '')
+      .replace(/\s/g, '');
+    const chunks = body.match(/.{1,64}/g);
+    if (chunks) {
+      privateKey = `-----BEGIN PRIVATE KEY-----\n${chunks.join('\n')}\n-----END PRIVATE KEY-----\n`;
+      console.log(
+        'PK rebuilt, has newline:',
+        privateKey.includes('\n'),
+        'body len:',
+        body.length,
+      );
+    }
   } else {
     if (!process.env.FIREBASE_PRIVATE_KEY) {
       console.log('MISSING FIREBASE_PRIVATE_KEY');
     } else {
-      const pkRaw = process.env.FIREBASE_PRIVATE_KEY
+      let pkRaw = process.env.FIREBASE_PRIVATE_KEY
         .trim()
         .replace(/^"|"$/g, '');
-      let pk = pkRaw;
-      if (!pkRaw.includes('-----')) {
-        pk = Buffer.from(pkRaw, 'base64').toString('utf-8');
+      let decoded = pkRaw.includes('-----')
+        ? pkRaw
+        : Buffer.from(pkRaw, 'base64').toString('utf-8');
+      let body = decoded
+        .replace(/-----BEGIN PRIVATE KEY-----/g, '')
+        .replace(/-----END PRIVATE KEY-----/g, '')
+        .replace(/\\n/g, '')
+        .replace(/\s/g, '');
+      const chunks = body.match(/.{1,64}/g);
+      if (chunks) {
+        privateKey = `-----BEGIN PRIVATE KEY-----\n${chunks.join('\n')}\n-----END PRIVATE KEY-----\n`;
+        console.log(
+          'PK rebuilt, has newline:',
+          privateKey.includes('\n'),
+          'body len:',
+          body.length,
+        );
       }
-      pk = pk.replace(/\\n/g, '\n').trim();
-      console.log(
-        'PK final, has newline:',
-        pk.includes('\n'),
-        'starts:',
-        JSON.stringify(pk.slice(0, 30)),
-      );
-      privateKey = pk;
     }
   }
 

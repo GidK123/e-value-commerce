@@ -10,22 +10,30 @@ function normalizePrivateKey(): string {
     return '';
   }
 
-  const pkRaw = process.env.FIREBASE_PRIVATE_KEY
+  let pkRaw = (process.env.FIREBASE_PRIVATE_KEY || '')
     .trim()
     .replace(/^"|"$/g, '');
-  let pk = pkRaw;
+  let decoded = pkRaw.includes('-----')
+    ? pkRaw
+    : Buffer.from(pkRaw, 'base64').toString('utf-8');
 
-  if (!pkRaw.includes('-----')) {
-    pk = Buffer.from(pkRaw, 'base64').toString('utf-8');
+  let body = decoded
+    .replace(/-----BEGIN PRIVATE KEY-----/g, '')
+    .replace(/-----END PRIVATE KEY-----/g, '')
+    .replace(/\\n/g, '')
+    .replace(/\s/g, '');
+  const chunks = body.match(/.{1,64}/g);
+  if (!chunks) {
+    throw new Error('FIREBASE_PRIVATE_KEY malformed: decoded key body is empty.');
   }
-
-  pk = pk.replace(/\\n/g, '\n').trim();
+  const lines = chunks.join('\n');
+  const pk = `-----BEGIN PRIVATE KEY-----\n${lines}\n-----END PRIVATE KEY-----\n`;
 
   console.log(
-    'PK final, has newline:',
+    'PK rebuilt, has newline:',
     pk.includes('\n'),
-    'starts:',
-    JSON.stringify(pk.slice(0, 30)),
+    'body len:',
+    body.length,
   );
   return pk;
 }
