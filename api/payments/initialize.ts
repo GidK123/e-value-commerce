@@ -174,6 +174,7 @@ export default async function handler(
       total,
       status: 'Pending',
       paymentStatus: 'pending',
+      inventoryDeducted: false,
       shippingAddress: request.body.shippingAddress,
       couponCode: couponCode ?? null,
       createdAt: FieldValue.serverTimestamp(),

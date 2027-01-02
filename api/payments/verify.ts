@@ -85,32 +85,84 @@ export default async function handler(
       const currentOrder = await firestoreTransaction.get(orderReference);
       if (!currentOrder.exists) return;
 
-      if (order.paymentStatus !== 'paid') {
-        for (const item of order.items as Array<{ productId: string; quantity: number; variant?: { id: string } }>) {
-          const productReference = adminDb.collection('products').doc(item.productId);
-          const productSnapshot = await firestoreTransaction.get(productReference);
-          const product = productSnapshot.data();
-          if (!productSnapshot.exists || !product) continue;
+      const currentOrderData = currentOrder.data() as {
+        inventoryDeducted?: boolean;
+        items?: Array<{
+          productId: string;
+          quantity: number;
+          variant?: { id: string } | null;
+        }>;
+      };
 
-          const nextVariants = item.variant
-            ? (product.variants as Array<{ id: string; stock: number }>).map((variant) =>
-                variant.id === item.variant?.id
-                  ? { ...variant, stock: Math.max(0, variant.stock - item.quantity) }
-                  : variant,
-              )
-            : product.variants;
+      if (currentOrderData.inventoryDeducted !== true) {
+        const quantities = new Map<string, number>();
+        const variantQuantities = new Map<string, number>();
+
+        for (const item of currentOrderData.items ?? []) {
+          quantities.set(
+            item.productId,
+            (quantities.get(item.productId) ?? 0) + item.quantity,
+          );
+          const variantId = item.variant?.id;
+          if (variantId) {
+            const key = `${item.productId}:${variantId}`;
+            variantQuantities.set(
+              key,
+              (variantQuantities.get(key) ?? 0) + item.quantity,
+            );
+          }
+        }
+
+        for (const [productId, quantity] of quantities) {
+          const productReference = adminDb.collection('products').doc(productId);
+          const productSnapshot = await firestoreTransaction.get(productReference);
+          if (!productSnapshot.exists) {
+            throw new Error(`Product ${productId} was not found while deducting stock.`);
+          }
+
+          const product = productSnapshot.data() as {
+            stock?: number;
+            soldCount?: number;
+            variants?: Array<{ id: string; stock: number; [key: string]: unknown }>;
+          };
+          const currentStock = Number(product.stock ?? 0);
+          const nextStock = Math.max(0, currentStock - quantity);
+          const nextVariants = (product.variants ?? []).map((variant) => {
+            const variantQuantity =
+              variantQuantities.get(`${productId}:${variant.id}`) ?? 0;
+            if (variantQuantity === 0) return variant;
+            return {
+              ...variant,
+              stock: Math.max(
+                0,
+                Number(variant.stock ?? 0) - variantQuantity,
+              ),
+            };
+          });
 
           firestoreTransaction.update(productReference, {
-            stock: Math.max(0, Number(product.stock ?? 0) - item.quantity),
-            soldCount: Number(product.soldCount ?? 0) + item.quantity,
+            stock: nextStock,
+            soldCount: Number(product.soldCount ?? 0) + quantity,
             variants: nextVariants,
           });
+
+          console.log(
+            'STOCK DEDUCTED productId:',
+            productId,
+            'quantity:',
+            quantity,
+            'stock:',
+            currentStock,
+            '->',
+            nextStock,
+          );
         }
       }
 
       firestoreTransaction.update(orderReference, {
         status: 'Processing',
         paymentStatus: 'paid',
+        inventoryDeducted: true,
         paidAt: FieldValue.serverTimestamp(),
       });
     });
