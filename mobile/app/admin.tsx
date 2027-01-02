@@ -48,6 +48,14 @@ async function uploadImageToCloudinary(uri: string): Promise<string> {
     return uri;
   }
 
+  const cloudName = process.env.EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME;
+  const uploadPreset = process.env.EXPO_PUBLIC_CLOUDINARY_UPLOAD_PRESET;
+  const apiKey = process.env.EXPO_PUBLIC_CLOUDINARY_API_KEY;
+
+  if (!cloudName || !uploadPreset || !apiKey) {
+    throw new Error('Missing Cloudinary env vars');
+  }
+
   const manipulated = await ImageManipulator.manipulate(uri)
     .resize({ width: 1000 })
     .renderAsync();
@@ -61,13 +69,14 @@ async function uploadImageToCloudinary(uri: string): Promise<string> {
 
   try {
     const parameters = {
-      upload_preset: 'e-value-products',
+      api_key: apiKey,
+      upload_preset: uploadPreset,
       folder: 'e-value/products',
     };
     console.log('UPLOAD PARAMS:', JSON.stringify(parameters));
 
     const response = await FileSystem.uploadAsync(
-      'https://api.cloudinary.com/v1_1/ezxvq1l7/image/upload',
+      `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`,
       compressed.uri,
       {
         httpMethod: 'POST',
