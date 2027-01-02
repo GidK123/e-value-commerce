@@ -42,6 +42,7 @@ function getFirebaseDb() {
     });
   }
 
+  admin.firestore().settings({ ignoreUndefinedProperties: true });
   return admin.firestore();
 }
 

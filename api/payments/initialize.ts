@@ -80,8 +80,12 @@ export default async function handler(
       throw new Error('PAYSTACK_CALLBACK_URL is not configured.');
     }
 
-    const orderItems = await Promise.all(
+    const resolvedItems = await Promise.all(
       request.body.items.map(async (input) => {
+        if (!input.productId?.trim()) {
+          return null;
+        }
+
         const productSnapshot = await adminDb
           .collection('products')
           .doc(input.productId)
@@ -109,16 +113,33 @@ export default async function handler(
           throw new Error(`Insufficient stock for ${product.title}.`);
         }
 
+        const safeVariant = variant
+          ? {
+              id: variant.id || '',
+              type: variant.type || 'size',
+              label: variant.label || '',
+              value: variant.value || '',
+              stock: Number.isFinite(variant.stock) ? variant.stock : 0,
+            }
+          : null;
+
         return {
           productId: input.productId,
-          title: product.title,
-          image: product.images[0],
+          title: product.title || 'Untitled product',
+          image: product.images?.[0] || product.imageUrl || '',
           quantity: input.quantity,
-          price: product.price,
-          variant,
+          price: Number.isFinite(product.price) ? product.price : 0,
+          variant: safeVariant,
         };
       }),
     );
+    const orderItems = resolvedItems.filter(
+      (item): item is NonNullable<typeof item> => item !== null,
+    );
+
+    if (orderItems.length === 0) {
+      throw new Error('At least one valid cart item is required.');
+    }
 
     const subtotal = orderItems.reduce(
       (sum, item) => sum + item.price * item.quantity,

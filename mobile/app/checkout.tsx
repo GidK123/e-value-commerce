@@ -61,7 +61,7 @@ function CheckoutContent() {
   const params = useLocalSearchParams<{ couponCode?: string }>();
   const { user } = useAuth();
   const items = useCartStore((state) => state.items);
-  const clearSelectedItems = useCartStore((state) => state.clearSelectedItems);
+  const clearCart = useCartStore((state) => state.clearCart);
   const [authorizationUrl, setAuthorizationUrl] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -169,7 +169,7 @@ function CheckoutContent() {
         throw new Error(message);
       }
       if (!isVerifyResponse(payload)) throw new Error('Payment verification returned an invalid response.');
-      clearSelectedItems();
+      clearCart();
       router.replace('/(tabs)/orders');
     } catch (verificationError) {
       setError(verificationError instanceof Error ? verificationError.message : 'Payment verification failed.');
