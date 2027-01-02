@@ -10,6 +10,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Product } from '../../shared/types';
 import { useCartStore } from '@/store/cartStore';
@@ -27,6 +28,7 @@ export function ProductGrid({
 }: ProductGridProps) {
   const { width } = useWindowDimensions();
   const cardWidth = (width - 34) / 2;
+  const insets = useSafeAreaInsets();
   const addItem = useCartStore((state) => state.addItem);
   const router = useRouter();
 
@@ -38,7 +40,7 @@ export function ProductGrid({
       ListHeaderComponent={header}
       showsVerticalScrollIndicator={false}
       columnWrapperStyle={{ gap: 10, paddingHorizontal: 12 }}
-      contentContainerStyle={{ paddingBottom: 32 }}
+      contentContainerStyle={{ paddingBottom: 112 + insets.bottom }}
       removeClippedSubviews
       ListEmptyComponent={
         <View className="items-center px-6 py-16">
@@ -57,7 +59,7 @@ export function ProductGrid({
             })
           }
           className="mb-3 overflow-hidden rounded-2xl bg-white"
-          style={{ width: cardWidth }}>
+          style={{ width: cardWidth, borderWidth: 1, borderColor: '#E8EDF3' }}>
           {item.images?.[0] || item.imageUrl ? (
             <Image
               source={{ uri: item.images?.[0] ?? item.imageUrl }}

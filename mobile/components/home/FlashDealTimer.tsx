@@ -2,19 +2,32 @@ import { useEffect, useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 
 type FlashDealTimerProps = {
-  endsAt: Date;
+  endsAt: Date | string | null | undefined;
 };
 
-function getRemainingMilliseconds(endsAt: Date) {
-  return Math.max(0, endsAt.getTime() - Date.now());
+function getValidEndTime(endsAt: FlashDealTimerProps['endsAt']) {
+  if (!endsAt) return null;
+  const date = endsAt instanceof Date ? endsAt : new Date(endsAt);
+  const time = date.getTime();
+  return Number.isFinite(time) ? date : null;
+}
+
+function getRemainingMilliseconds(endsAt: FlashDealTimerProps['endsAt']) {
+  const validEnd = getValidEndTime(endsAt);
+  return validEnd ? Math.max(0, validEnd.getTime() - Date.now()) : 0;
 }
 
 export function FlashDealTimer({ endsAt }: FlashDealTimerProps) {
+  const validEnd = getValidEndTime(endsAt);
   const [remaining, setRemaining] = useState(() =>
     getRemainingMilliseconds(endsAt),
   );
 
   useEffect(() => {
+    if (!validEnd) {
+      setRemaining(0);
+      return;
+    }
     setRemaining(getRemainingMilliseconds(endsAt));
     const interval = setInterval(() => {
       setRemaining(getRemainingMilliseconds(endsAt));
@@ -22,6 +35,18 @@ export function FlashDealTimer({ endsAt }: FlashDealTimerProps) {
 
     return () => clearInterval(interval);
   }, [endsAt]);
+
+  if (!validEnd) {
+    return null;
+  }
+
+  if (remaining <= 0) {
+    return (
+      <View className="rounded-full bg-slate-100 px-3 py-2">
+        <Text className="text-xs font-bold text-slate-600">Deal ended</Text>
+      </View>
+    );
+  }
 
   const time = useMemo(() => {
     const totalSeconds = Math.floor(remaining / 1000);

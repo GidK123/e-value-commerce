@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Image, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CategoryPills } from '@/components/home/CategoryPills';
@@ -15,6 +15,7 @@ import type { Product } from '../../../shared/types';
 export default function HomeScreen() {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All');
+  const [catalogFilter, setCatalogFilter] = useState('All');
   const [firestoreProducts, setFirestoreProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const flashEndAt = useMemo(
@@ -71,10 +72,15 @@ export default function HomeScreen() {
       const matchesQuery =
         normalizedQuery.length === 0 ||
         product.title.toLowerCase().includes(normalizedQuery);
+      const matchesCatalogFilter =
+        catalogFilter === 'All' ||
+        (catalogFilter === 'Deals' && product.isFlashDeal) ||
+        (catalogFilter === '5-Star Rated' && product.rating >= 5) ||
+        (catalogFilter === 'Best-Selling' && product.soldCount >= 50);
 
-      return matchesCategory && matchesQuery;
+      return matchesCategory && matchesQuery && matchesCatalogFilter;
     });
-  }, [category, firestoreProducts, query]);
+  }, [catalogFilter, category, firestoreProducts, query]);
 
   const header = (
     <>
@@ -136,11 +142,14 @@ export default function HomeScreen() {
           </View>
         ))}
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 12, paddingVertical: 12 }}>
-        {['All', 'Deals', '5-Star Rated', 'Best-Selling'].map((filter, index) => (
-          <View key={filter} className={`mr-2 rounded-full border px-4 py-2 ${index === 0 ? 'border-[#FB7701] bg-[#FFF5EE]' : 'border-slate-200 bg-white'}`}>
-            <Text className={`text-xs font-bold ${index === 0 ? 'text-[#FB7701]' : 'text-slate-700'}`}>{filter}</Text>
-          </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 12, paddingVertical: 12 }}>
+        {['All', 'Deals', '5-Star Rated', 'Best-Selling'].map((filter) => (
+          <Pressable
+            key={filter}
+            onPress={() => setCatalogFilter(filter)}
+            className={`min-h-[44px] rounded-full border px-4 items-center justify-center ${catalogFilter === filter ? 'border-[#FB7701] bg-[#FFF5EE]' : 'border-slate-200 bg-white'}`}>
+            <Text className={`text-xs font-bold ${catalogFilter === filter ? 'text-[#FB7701]' : 'text-slate-700'}`}>{filter}</Text>
+          </Pressable>
         ))}
       </ScrollView>
     </>

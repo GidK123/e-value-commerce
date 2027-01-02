@@ -43,6 +43,7 @@ export default function ProductDetailScreen() {
   const [loading, setLoading] = useState(true);
   const [selectedVariantId, setSelectedVariantId] = useState('');
   const [imageIndex, setImageIndex] = useState(0);
+  const [quantity, setQuantity] = useState(1);
   const addItem = useCartStore((state) => state.addItem);
 
   useEffect(() => {
@@ -57,6 +58,7 @@ export default function ProductDetailScreen() {
     setLoading(true);
     setSelectedVariantId('');
     setImageIndex(0);
+    setQuantity(1);
 
     async function loadProduct() {
       try {
@@ -131,13 +133,15 @@ export default function ProductDetailScreen() {
   );
 
   async function addToCart() {
-    addItem({
-      productId: currentProduct.id,
-      title: currentProduct.title,
-      image: currentProduct.images?.[0] ?? currentProduct.imageUrl ?? '',
-      price: currentProduct.price,
-      variant: selectedVariant,
-    });
+    for (let index = 0; index < quantity; index += 1) {
+      addItem({
+        productId: currentProduct.id,
+        title: currentProduct.title,
+        image: currentProduct.images?.[0] ?? currentProduct.imageUrl ?? '',
+        price: currentProduct.price,
+        variant: selectedVariant,
+      });
+    }
     await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     Alert.alert('Added to cart', `${currentProduct.title} was added.`);
   }
@@ -159,7 +163,7 @@ export default function ProductDetailScreen() {
 
       <ScrollView
         className="flex-1"
-        contentContainerStyle={{ paddingBottom: 24 }}
+        contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: 112 }}
         showsVerticalScrollIndicator={false}>
         <FlatList
           data={productImages.length ? productImages : [null]}
@@ -199,14 +203,16 @@ export default function ProductDetailScreen() {
           ))}
         </View>
 
-        <View className="mt-3 bg-white px-4 py-5">
+        <View className="mt-3 rounded-2xl border border-slate-200 bg-white px-4 py-5">
           <View className="flex-row items-center justify-between">
             <View className="rounded-full bg-rose-50 px-3 py-1">
               <Text className="text-xs font-bold text-rose-600">
                 -{product.discountPercent}% FLASH DEAL
               </Text>
             </View>
-            <FlashDealTimer endsAt={new Date(product.flashDealEndsAt)} />
+            {product.isFlashDeal ? (
+              <FlashDealTimer endsAt={product.flashDealEndsAt} />
+            ) : null}
           </View>
           <Text className="mt-4 text-xl font-black text-slate-900">
             {product.title}
@@ -230,7 +236,7 @@ export default function ProductDetailScreen() {
           </View>
         </View>
 
-        <View className="mt-3 bg-white px-4 py-5">
+        <View className="mt-3 rounded-2xl border border-slate-200 bg-white px-4 py-5">
           <Text className="text-base font-bold text-slate-900">Choose variant</Text>
           <View className="mt-3 flex-row flex-wrap gap-2">
             {product.variants.map((variant) => {
@@ -260,7 +266,7 @@ export default function ProductDetailScreen() {
           </View>
         </View>
 
-        <View className="mt-3 bg-white px-4 py-5">
+        <View className="mt-3 rounded-2xl border border-slate-200 bg-white px-4 py-5">
           <Text className="text-base font-bold text-slate-900">
             Shipping & returns
           </Text>
@@ -277,7 +283,7 @@ export default function ProductDetailScreen() {
           </View>
         </View>
 
-        <View className="mt-3 bg-white px-4 py-5">
+        <View className="mt-3 rounded-2xl border border-slate-200 bg-white px-4 py-5">
           <Text className="text-base font-bold text-slate-900">Seller</Text>
           <View className="mt-3 flex-row items-center">
             <View className="h-12 w-12 items-center justify-center rounded-full bg-rose-100">
@@ -293,7 +299,7 @@ export default function ProductDetailScreen() {
           </View>
         </View>
 
-        <View className="mt-3 bg-white px-4 py-5">
+        <View className="mt-3 rounded-2xl border border-slate-200 bg-white px-4 py-5">
           <Text className="text-base font-bold text-slate-900">
             Recent reviews
           </Text>
@@ -313,16 +319,28 @@ export default function ProductDetailScreen() {
         </View>
       </ScrollView>
 
-      <View className="flex-row gap-3 border-t border-slate-200 bg-white px-4 py-3">
+      <View className="flex-row items-center gap-3 border-t border-slate-200 bg-white px-4 py-3">
+        <View className="h-12 flex-row items-center rounded-xl border border-slate-200 bg-white">
+          <Pressable
+            accessibilityLabel="Decrease quantity"
+            onPress={() => setQuantity((current) => Math.max(1, current - 1))}
+            className="h-12 w-11 items-center justify-center">
+            <Ionicons name="remove" size={20} color="#334155" />
+          </Pressable>
+          <Text className="w-8 text-center text-sm font-black text-slate-900">
+            {quantity}
+          </Text>
+          <Pressable
+            accessibilityLabel="Increase quantity"
+            onPress={() => setQuantity((current) => Math.min(currentProduct.stock || 99, current + 1))}
+            className="h-12 w-11 items-center justify-center">
+            <Ionicons name="add" size={20} color="#334155" />
+          </Pressable>
+        </View>
         <Pressable
           onPress={addToCart}
-          className="flex-1 items-center rounded-xl border border-rose-600 py-3.5">
-          <Text className="font-bold text-rose-600">Add to Cart</Text>
-        </Pressable>
-        <Pressable
-          onPress={buyNow}
-          className="flex-1 items-center rounded-xl bg-rose-600 py-3.5">
-          <Text className="font-bold text-white">Buy Now</Text>
+          className="h-12 flex-1 items-center justify-center rounded-xl bg-[#FB7701]">
+          <Text className="font-bold text-white">Add to Cart</Text>
         </Pressable>
       </View>
     </SafeAreaView>
