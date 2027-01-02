@@ -29,7 +29,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { useAuth } from '@/contexts/AuthContext';
-import { db } from '@/lib/firebase';
+import { auth, db } from '@/lib/firebase';
 
 import type {
   Order,
@@ -38,6 +38,7 @@ import type {
 } from '../shared/types';
 
 const ORDER_STATUSES: OrderStatus[] = [
+  'Pending',
   'Processing',
   'Shipped',
   'Delivered',
@@ -385,6 +386,7 @@ function AdminDashboard() {
   const [error, setError] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [productFilter, setProductFilter] = useState('All');
+  const [orderFilter, setOrderFilter] = useState('All');
 
   useEffect(
     () =>
@@ -416,22 +418,37 @@ function AdminDashboard() {
     [],
   );
 
-  useEffect(
-    () =>
-      onSnapshot(
-        collection(db, 'orders'),
-        (snapshot) => {
-          setOrders(
-            snapshot.docs.map((document) => ({
-              id: document.id,
-              ...(document.data() as Omit<Order, 'id'>),
-            })),
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadOrders() {
+      try {
+        const apiUrl = process.env.EXPO_PUBLIC_API_URL;
+        if (!apiUrl) throw new Error('API configuration is incomplete.');
+        const token = await auth.currentUser?.getIdToken(true);
+        if (!token) throw new Error('Sign in again.');
+        const response = await fetch(`${apiUrl}/api/orders`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const payload = await response.json() as { orders?: Order[]; error?: string };
+        if (!response.ok) throw new Error(payload.error || 'Orders fetch failed.');
+        if (!cancelled) setOrders(Array.isArray(payload.orders) ? payload.orders : []);
+      } catch (ordersError) {
+        if (!cancelled) {
+          setError(
+            ordersError instanceof Error
+              ? ordersError.message
+              : 'Orders fetch failed.',
           );
-        },
-        (snapshotError) => setError(snapshotError.message),
-      ),
-    [],
-  );
+        }
+      }
+    }
+
+    void loadOrders();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   async function deleteProduct(product: Product) {
     Alert.alert(
@@ -472,6 +489,15 @@ function AdminDashboard() {
 
   const lowStock = products.filter((product) => product.stock <= 5).length;
   const pendingOrders = orders.filter((order) => order.status === 'Processing').length;
+  const filteredAdminOrders =
+    orderFilter === 'All'
+      ? orders
+      : orders.filter((order) => {
+          if (orderFilter === 'Pending') {
+            return order.status === 'Pending';
+          }
+          return order.status === orderFilter;
+        });
   const filteredProducts = products.filter((product) => {
     const normalizedQuery = searchQuery.trim().toLowerCase();
     const matchesSearch =
@@ -638,14 +664,20 @@ function AdminDashboard() {
         </ScrollView>
       ) : tab === 'orders' ? (
         <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 32 }}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mb-3">
-            {['All', 'Pending', 'Processing', 'Shipped', 'Delivered'].map((status, index) => (
-              <View key={status} className={`mr-2 rounded-full px-3 py-2 ${index === 0 ? 'bg-[#FB7701]' : 'bg-white'}`}>
-                <Text className={`text-xs font-bold ${index === 0 ? 'text-white' : 'text-slate-700'}`}>{status}</Text>
-              </View>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ gap: 8, paddingBottom: 12 }}>
+            {['All', 'Pending', 'Processing', 'Shipped', 'Delivered'].map((status) => (
+              <Pressable
+                key={status}
+                onPress={() => setOrderFilter(status)}
+                className={`h-11 items-center justify-center rounded-full border px-3 ${orderFilter === status ? 'border-[#F97316] bg-[#F97316]' : 'border-slate-200 bg-white'}`}>
+                <Text className={`text-xs font-bold ${orderFilter === status ? 'text-white' : 'text-slate-700'}`}>{status}</Text>
+              </Pressable>
             ))}
           </ScrollView>
-          {orders.map((order) => (
+          {filteredAdminOrders.map((order) => (
             <View key={order.id} className="mb-3 rounded-2xl bg-white p-4">
               <Text className="font-bold text-slate-900">
                 Order #{order.id.slice(-8)}

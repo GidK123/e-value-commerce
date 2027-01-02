@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 
 import type { Address, Product } from '../../shared/types.js';
+import { FieldValue } from 'firebase-admin/firestore';
 import {
   AuthenticationError,
   requireFirebaseUser,
@@ -131,21 +132,45 @@ export default async function handler(
     const total = Number((subtotal - discount).toFixed(2));
     const amount = Math.round(total * 100);
     const currency = 'GHS';
-    console.log('PAYSTACK CURRENCY:', currency, 'amount:', amount);
+    const reference = `EV-${Date.now()}`;
+    console.log(
+      'INIT reference:',
+      reference,
+      'userId:',
+      user.uid,
+      'totalPesewas:',
+      amount,
+    );
+
+    await adminDb.collection('orders').doc(reference).set({
+      id: reference,
+      userId: user.uid,
+      items: orderItems,
+      subtotal,
+      discount,
+      totalGHS: total,
+      totalPesewas: amount,
+      total,
+      status: 'Pending',
+      paymentStatus: 'pending',
+      shippingAddress: request.body.shippingAddress,
+      couponCode: couponCode ?? null,
+      createdAt: FieldValue.serverTimestamp(),
+    });
 
     const transaction = await initializePaystackTransaction({
       email: user.email,
       amount,
       currency,
+      reference,
       callbackUrl,
       metadata: {
         userId: user.uid,
-        items: orderItems,
-        subtotal,
-        discount,
-        total,
-        shippingAddress: request.body.shippingAddress,
-        couponCode,
+        orderId: reference,
+        custom_fields: [
+          { display_name: 'User ID', variable_name: 'userId', value: user.uid },
+          { display_name: 'Order ID', variable_name: 'orderId', value: reference },
+        ],
       },
     });
 

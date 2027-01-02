@@ -35,8 +35,12 @@ function isInitializeResponse(value: unknown): value is {
   );
 }
 
-function isVerifyResponse(value: unknown): value is { orderId: string } {
-  return isRecord(value) && typeof value.orderId === 'string';
+function isVerifyResponse(value: unknown): value is { success: true; orderId: string } {
+  return (
+    isRecord(value) &&
+    value.success === true &&
+    typeof value.orderId === 'string'
+  );
 }
 
 async function readJsonResponse(response: Response): Promise<{ payload: unknown; rawText: string }> {
@@ -57,7 +61,7 @@ function CheckoutContent() {
   const params = useLocalSearchParams<{ couponCode?: string }>();
   const { user } = useAuth();
   const items = useCartStore((state) => state.items);
-  const clearCart = useCartStore((state) => state.clearCart);
+  const clearSelectedItems = useCartStore((state) => state.clearSelectedItems);
   const [authorizationUrl, setAuthorizationUrl] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -165,7 +169,7 @@ function CheckoutContent() {
         throw new Error(message);
       }
       if (!isVerifyResponse(payload)) throw new Error('Payment verification returned an invalid response.');
-      clearCart();
+      clearSelectedItems();
       router.replace('/(tabs)/orders');
     } catch (verificationError) {
       setError(verificationError instanceof Error ? verificationError.message : 'Payment verification failed.');

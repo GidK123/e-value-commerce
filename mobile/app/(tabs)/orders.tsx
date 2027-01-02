@@ -1,12 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import {
-  addDoc,
-  collection,
-  onSnapshot,
-  query,
-  serverTimestamp,
-  where,
-} from 'firebase/firestore';
+import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -21,7 +14,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { useAuth } from '@/contexts/AuthContext';
-import { db } from '@/lib/firebase';
+import { auth, db } from '@/lib/firebase';
 
 import type {
   Order,
@@ -30,6 +23,7 @@ import type {
 } from '../../shared/types';
 
 const STATUS_COLORS: Record<OrderStatus, string> = {
+  Pending: 'bg-slate-100 text-slate-700',
   Processing: 'bg-amber-100 text-amber-700',
   Shipped: 'bg-blue-100 text-blue-700',
   Delivered: 'bg-emerald-100 text-emerald-700',
@@ -177,36 +171,45 @@ function OrdersContent() {
 
   useEffect(() => {
     if (!user) {
+      setLoading(false);
       return;
     }
 
-    const ordersQuery = query(
-      collection(db, 'orders'),
-      where('userId', '==', user.uid),
-    );
-
-    return onSnapshot(
-      ordersQuery,
-      (snapshot) => {
-        const nextOrders = snapshot.docs
-          .map((document) => ({
-            id: document.id,
-            ...(document.data() as Omit<Order, 'id'>),
-          }))
-          .sort(
-            (first, second) =>
-              getCreatedAtMillis(second.createdAt) -
-              getCreatedAtMillis(first.createdAt),
+    const uid = user.uid;
+    let cancelled = false;
+    async function loadOrders() {
+      try {
+        const apiUrl = process.env.EXPO_PUBLIC_API_URL;
+        if (!apiUrl) throw new Error('API configuration is incomplete.');
+        const token = await auth.currentUser?.getIdToken(true);
+        if (!token) throw new Error('Sign in again.');
+        const response = await fetch(
+          `${apiUrl}/api/orders?userId=${encodeURIComponent(uid)}`,
+          { headers: { Authorization: `Bearer ${token}` } },
+        );
+        const payload = await response.json() as { orders?: Order[]; error?: string };
+        if (!response.ok) throw new Error(payload.error || 'Orders fetch failed.');
+        if (!cancelled) setOrders(Array.isArray(payload.orders) ? payload.orders : []);
+      } catch (ordersError) {
+        if (!cancelled) {
+          setError(
+            ordersError instanceof Error
+              ? ordersError.message
+              : 'Orders fetch failed.',
           );
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
 
-        setOrders(nextOrders);
-        setLoading(false);
-      },
-      (snapshotError) => {
-        setError(snapshotError.message);
-        setLoading(false);
-      },
-    );
+    setLoading(true);
+    setError('');
+    void loadOrders();
+
+    return () => {
+      cancelled = true;
+    };
   }, [user]);
 
   if (loading) {

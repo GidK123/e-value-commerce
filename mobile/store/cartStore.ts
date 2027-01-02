@@ -28,6 +28,7 @@ type CartState = {
   toggleItem: (productId: string, variantId?: string) => void;
   selectAll: (selected: boolean) => void;
   clearCart: () => void;
+  clearSelectedItems: () => void;
 };
 
 function matchesVariant(item: CartItem, variantId?: string) {
@@ -94,6 +95,10 @@ export const useCartStore = create<CartState>()(
           items: state.items.map((item) => ({ ...item, selected })),
         })),
       clearCart: () => set({ items: [] }),
+      clearSelectedItems: () =>
+        set((state) => ({
+          items: state.items.filter((item) => !item.selected),
+        })),
     }),
     {
       name: 'e-commerce-cart',

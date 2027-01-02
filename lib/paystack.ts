@@ -58,6 +58,7 @@ export async function initializePaystackTransaction(input: {
   email: string;
   amount: number;
   currency: 'GHS';
+  reference: string;
   callbackUrl: string;
   metadata: Record<string, unknown>;
 }) {
@@ -67,6 +68,7 @@ export async function initializePaystackTransaction(input: {
       email: input.email,
       amount: input.amount,
       currency: input.currency,
+      reference: input.reference,
       callback_url: input.callbackUrl,
       metadata: input.metadata,
     }),

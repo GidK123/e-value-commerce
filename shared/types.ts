@@ -61,7 +61,7 @@ export type OrderItem = {
   variant?: ProductVariant;
 };
 
-export type OrderStatus = 'Processing' | 'Shipped' | 'Delivered';
+export type OrderStatus = 'Pending' | 'Processing' | 'Shipped' | 'Delivered';
 
 export type Order = {
   id: string;
