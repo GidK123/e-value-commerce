@@ -417,6 +417,13 @@ function AdminDashboard() {
   const [messageRecipientName, setMessageRecipientName] = useState('');
   const [messageUsers, setMessageUsers] = useState<Array<{ uid: string; displayName: string; email: string }>>([]);
   const [messageSending, setMessageSending] = useState(false);
+  const [adminMessages, setAdminMessages] = useState<Array<{
+    id: string;
+    text: string;
+    senderRole: 'admin' | 'customer';
+    senderName?: string;
+    recipientName?: string;
+  }>>([]);
 
   useEffect(
     () =>
@@ -489,6 +496,40 @@ function AdminDashboard() {
     return () => {
       cancelled = true;
     };
+  }, []);
+
+  async function loadAdminMessages() {
+    try {
+      const apiUrl = process.env.EXPO_PUBLIC_API_URL;
+      if (!apiUrl) throw new Error('API configuration is incomplete.');
+      const token = await auth.currentUser?.getIdToken(true);
+      if (!token) throw new Error('Sign in again.');
+      const response = await fetch(`${apiUrl}/api/messages`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const payload = await response.json() as {
+        messages?: Array<{
+          id: string;
+          text: string;
+          senderRole: 'admin' | 'customer';
+          senderName?: string;
+          recipientName?: string;
+        }>;
+        error?: string;
+      };
+      if (!response.ok) throw new Error(payload.error || 'Messages could not be loaded.');
+      setAdminMessages(Array.isArray(payload.messages) ? payload.messages : []);
+    } catch (messageError) {
+      setError(
+        messageError instanceof Error
+          ? messageError.message
+          : 'Messages could not be loaded.',
+      );
+    }
+  }
+
+  useEffect(() => {
+    void loadAdminMessages();
   }, []);
 
   async function saveShippingThreshold() {
@@ -615,6 +656,7 @@ function AdminDashboard() {
       if (!response.ok) throw new Error(payload.error || 'Message could not be sent.');
       setMessageText('');
       setMessageEditorVisible(false);
+      await loadAdminMessages();
       Alert.alert(
         'Message sent',
         messageRecipientUid
@@ -796,7 +838,14 @@ function AdminDashboard() {
                 key={label}
                 label={label}
                 active={false}
-                onPress={() => label === 'Add Product' && (setEditingProduct(null), setEditorVisible(true))}
+                onPress={() => {
+                  if (label === 'Add Product') {
+                    setEditingProduct(null);
+                    setEditorVisible(true);
+                  } else if (label === 'Broadcast') {
+                    void openMessageComposer();
+                  }
+                }}
               />
             ))}
           </ScrollView>
@@ -1005,16 +1054,44 @@ function AdminDashboard() {
               border={false}
             />
           </SectionCard>
-          <Text className="mx-4 mb-3 mt-5 text-base font-black text-slate-900">Messages</Text>
-          <SectionCard style={{ marginHorizontal: 16, padding: 16 }}>
-            <Text className="text-sm text-slate-600">
-              Send a general announcement or a private message to one customer.
-            </Text>
-            <PrimaryButton
-              label="Compose message"
+          <View className="mx-4 mb-3 mt-5 flex-row items-center justify-between">
+            <Text className="text-base font-black text-slate-900">Messages</Text>
+            <PillChip
+              label="Broadcast"
+              active={false}
               onPress={() => void openMessageComposer()}
-              style={{ marginTop: 12, height: 48, borderRadius: 12 }}
             />
+          </View>
+          <SectionCard style={{ marginHorizontal: 16, padding: 16 }}>
+            {adminMessages.length === 0 ? (
+              <EmptyState
+                title="No messages yet"
+                subtitle="Customer and admin messages will appear here."
+                icon="chatbubble-outline"
+              />
+            ) : (
+              adminMessages.slice(0, 20).map((message) => (
+                <View
+                  key={message.id}
+                  className="mb-3 rounded-xl border border-slate-100 bg-slate-50 p-3">
+                  <View className="flex-row items-center justify-between">
+                    <Text className="text-xs font-black text-slate-700">
+                      {message.senderRole === 'admin'
+                        ? 'Admin'
+                        : message.senderName || 'Customer'}
+                    </Text>
+                    {message.recipientName ? (
+                      <Text className="text-[10px] text-slate-400">
+                        To {message.recipientName}
+                      </Text>
+                    ) : null}
+                  </View>
+                  <Text className="mt-2 text-sm leading-5 text-slate-800">
+                    {message.text}
+                  </Text>
+                </View>
+              ))
+            )}
           </SectionCard>
           <PrimaryButton
             label="Back to Customer View"
