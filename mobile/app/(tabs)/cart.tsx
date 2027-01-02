@@ -98,23 +98,8 @@ export default function CartScreen() {
     }
   }
 
-  const header = (
+  const scrollHeader = (
     <View style={styles.headerContent}>
-      <View style={styles.headerRow}>
-        <Pressable onPress={() => router.back()} style={styles.headerButton}>
-          <Ionicons name="chevron-back" size={24} color="#111827" />
-        </Pressable>
-        <Pressable
-          onPress={() => selectAll(!allSelected)}
-          style={[styles.checkButton, allSelected ? styles.checkButtonActive : styles.checkButtonInactive]}>
-          {allSelected ? <Ionicons name="checkmark" size={16} color="#FFFFFF" /> : null}
-        </Pressable>
-        <Text style={styles.cartTitle}>Cart ({items.length})</Text>
-        <Pressable style={styles.headerButton}>
-          <Ionicons name="list-outline" size={23} color="#111827" />
-        </Pressable>
-      </View>
-
       {items.length > 0 ? (
         <>
           <View style={styles.shippingBanner}>
@@ -167,7 +152,7 @@ export default function CartScreen() {
   );
 
   const footer = items.length > 0 ? (
-    <View style={styles.stickyFooter}>
+    <View style={styles.summaryFooter}>
       <View style={styles.totalBlock}>
         <View style={styles.totalLine}>
           <Text style={styles.totalLabel}>Subtotal</Text>
@@ -195,11 +180,24 @@ export default function CartScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
+      <View style={styles.headerRow}>
+        <Pressable onPress={() => router.back()} style={styles.headerButton}>
+          <Ionicons name="chevron-back" size={24} color="#111827" />
+        </Pressable>
+        <Pressable
+          onPress={() => selectAll(!allSelected)}
+          style={[styles.checkButton, allSelected ? styles.checkButtonActive : styles.checkButtonInactive]}>
+          {allSelected ? <Ionicons name="checkmark" size={16} color="#FFFFFF" /> : null}
+        </Pressable>
+        <Text style={styles.cartTitle}>Cart ({items.length})</Text>
+        <View style={styles.headerButton} />
+      </View>
+
       <FlatList
+        style={styles.cartScroll}
         data={items}
         keyExtractor={(item) => `${item.productId}-${item.variant?.id ?? 'standard'}`}
-        ListHeaderComponent={header}
-        ListFooterComponent={footer}
+        ListHeaderComponent={scrollHeader}
         ListEmptyComponent={
           <View style={styles.emptyState}>
             <Ionicons name="cart-outline" size={48} color="#94A3B8" />
@@ -247,15 +245,17 @@ export default function CartScreen() {
           </View>
         )}
       />
+      {footer}
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#F4F4F4' },
-  listContent: { paddingBottom: 100 },
+  screen: { flex: 1, overflow: 'hidden', paddingBottom: 64, backgroundColor: '#F4F4F4' },
+  cartScroll: { flex: 1, minHeight: 0 },
+  listContent: { paddingBottom: 16 },
   headerContent: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12 },
-  headerRow: { height: 56, flexDirection: 'row', alignItems: 'center' },
+  headerRow: { height: 56, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, backgroundColor: '#F4F4F4' },
   headerButton: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   checkButton: { width: 48, height: 48, marginHorizontal: 4, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   checkButtonActive: { backgroundColor: '#111827' },
@@ -279,7 +279,7 @@ const styles = StyleSheet.create({
   applyText: { color: '#FFFFFF', fontWeight: '800' },
   errorText: { marginTop: 8, fontSize: 12, color: '#C82027' },
   couponSuccess: { marginTop: 8, fontSize: 12, fontWeight: '700', color: '#138808' },
-  stickyFooter: { position: 'absolute', left: 0, right: 0, bottom: 64, minHeight: 116, flexDirection: 'row', alignItems: 'center', borderTopWidth: 1, borderTopColor: '#E5E7EB', backgroundColor: '#FFFFFF', paddingHorizontal: 16, paddingVertical: 10 },
+  summaryFooter: { flexShrink: 0, minHeight: 116, flexDirection: 'row', alignItems: 'center', borderTopWidth: 1, borderTopColor: '#E5E7EB', backgroundColor: '#FFFFFF', paddingHorizontal: 16, paddingVertical: 10 },
   totalBlock: { flex: 1, marginRight: 12 },
   totalLine: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   totalLabel: { fontSize: 12, color: '#64748B' },
