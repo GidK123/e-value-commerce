@@ -94,6 +94,7 @@ export default function AuthScreen() {
     setGoogleLoading(true);
     signInWithCredential(auth, GoogleAuthProvider.credential(idToken))
       .then(async (credential) => {
+        await credential.user.getIdToken(true);
         await ensureUserDocument(credential.user);
         router.replace('/(tabs)');
       })
@@ -121,6 +122,7 @@ export default function AuthScreen() {
         await updateProfile(credential.user, {
           displayName: displayName.trim() || email.trim().split('@')[0],
         });
+        await credential.user.getIdToken(true);
         await ensureUserDocument(credential.user);
       } else {
         const credential = await signInWithEmailAndPassword(
@@ -128,6 +130,7 @@ export default function AuthScreen() {
           email.trim(),
           password,
         );
+        await credential.user.getIdToken(true);
         await ensureUserDocument(credential.user);
       }
 

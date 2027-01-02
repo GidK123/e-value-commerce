@@ -105,7 +105,7 @@ function CheckoutContent() {
     }
     setLoading(true);
     try {
-      const token = await auth.currentUser?.getIdToken();
+      const token = await auth.currentUser?.getIdToken(true);
       if (!token) throw new Error('Sign in again before checkout.');
       const response = await fetch(`${apiUrl}/api/payments/initialize`, {
         method: 'POST',
@@ -146,7 +146,7 @@ function CheckoutContent() {
     setError('');
     try {
       const apiUrl = process.env.EXPO_PUBLIC_API_URL;
-      const token = await auth.currentUser?.getIdToken();
+      const token = await auth.currentUser?.getIdToken(true);
       if (!apiUrl || !token) throw new Error('Payment verification configuration is incomplete.');
       const response = await fetch(`${apiUrl}/api/payments/verify`, {
         method: 'POST',
