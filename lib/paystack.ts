@@ -57,7 +57,7 @@ async function paystackRequest(
 export async function initializePaystackTransaction(input: {
   email: string;
   amount: number;
-  currency: 'NGN';
+  currency: 'GHS';
   callbackUrl: string;
   metadata: Record<string, unknown>;
 }) {

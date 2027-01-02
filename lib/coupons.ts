@@ -37,7 +37,7 @@ export async function getCouponDiscount(
 
   if (subtotal < coupon.minOrderAmount) {
     throw new Error(
-      `A minimum subtotal of $${coupon.minOrderAmount.toFixed(2)} is required.`,
+      `A minimum subtotal of GH₵${coupon.minOrderAmount.toFixed(2)} is required.`,
     );
   }
 

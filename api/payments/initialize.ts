@@ -130,11 +130,13 @@ export default async function handler(
     const discount = subtotal * (discountPercent / 100);
     const total = Number((subtotal - discount).toFixed(2));
     const amount = Math.round(total * 100);
+    const currency = 'GHS';
+    console.log('PAYSTACK CURRENCY:', currency, 'amount:', amount);
 
     const transaction = await initializePaystackTransaction({
       email: user.email,
       amount,
-      currency: 'NGN',
+      currency,
       callbackUrl,
       metadata: {
         userId: user.uid,

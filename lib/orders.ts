@@ -176,7 +176,7 @@ export async function createOrderFromTransaction(
   }
 
   if (
-    transaction.currency !== 'NGN' ||
+    transaction.currency !== 'GHS' ||
     transaction.amount !== Math.round(metadata.total * 100)
   ) {
     throw new Error('Paystack transaction amount does not match the order.');
