@@ -584,20 +584,20 @@ function AdminDashboard() {
         </ScrollView>
       ) : tab === 'products' ? (
         <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 32 }}>
-          <View className="mb-3 h-12 flex-row items-center rounded-xl border border-slate-200 bg-white px-3">
-            <Ionicons name="search" size={20} color="#94a3b8" />
+          <View className="mb-3 h-11 flex-row items-center rounded-full border border-[#E5E7EB] bg-white px-[14px]">
+            <Ionicons name="search" size={19} color="#94a3b8" />
             <TextInput
               value={searchQuery}
               onChangeText={setSearchQuery}
               placeholder="Search by name or SKU"
               placeholderTextColor="#94a3b8"
-              className="h-12 flex-1 px-3 text-sm text-slate-900"
+              className="h-11 flex-1 px-3 text-sm text-slate-900"
             />
             {searchQuery ? (
               <Pressable
                 accessibilityLabel="Clear search"
                 onPress={() => setSearchQuery('')}
-                className="h-11 w-11 items-center justify-center">
+                className="h-10 w-10 items-center justify-center">
                 <Ionicons name="close-circle" size={20} color="#94a3b8" />
               </Pressable>
             ) : null}
@@ -617,45 +617,47 @@ function AdminDashboard() {
           </ScrollView>
 
           {filteredProducts.map((product) => (
-            <View key={product.id} className="mb-3 rounded-2xl border border-slate-200 bg-white p-3">
-              <View className="flex-row">
+            <View key={product.id} className="mb-[10px] min-h-[80px] flex-row items-center justify-between rounded-xl bg-white p-3">
+              <View className="min-w-0 flex-1 flex-row items-center">
               {(product.images[0] ?? product.imageUrl) ? (
                 <Image
                   source={{ uri: product.images[0] ?? product.imageUrl }}
-                  className="h-20 w-20 rounded-xl"
+                  className="h-14 w-14 rounded-lg"
                 />
               ) : (
-                <View className="h-20 w-20 items-center justify-center rounded-xl bg-slate-100">
-                  <Ionicons name="image-outline" size={28} color="#94a3b8" />
+                <View className="h-14 w-14 items-center justify-center rounded-lg bg-slate-100">
+                  <Ionicons name="image-outline" size={24} color="#94a3b8" />
                 </View>
               )}
-              <View className="ml-3 flex-1">
-                <Text numberOfLines={2} className="font-bold text-slate-800">
+              <View className="ml-3 flex-1 pr-2">
+                <Text numberOfLines={1} className="text-sm font-bold text-slate-800">
                   {product.title}
                 </Text>
-                <Text className="mt-1 text-xs text-slate-400">
+                <Text className="mt-1 text-[11px] text-slate-400">
                   SKU #{product.id.slice(-8).toUpperCase()}
                 </Text>
-                <Text className="mt-2 text-base font-black text-[#C82027]">
+                <Text className="mt-1 text-sm font-black text-[#C82027]">
                   GH₵{product.price.toFixed(2)}
                 </Text>
               </View>
               </View>
-              <View className="mt-3 flex-row items-center justify-between border-t border-slate-100 pt-3">
-                <View className={`rounded-full px-3 py-1.5 ${product.stock <= 5 ? 'bg-red-50' : 'bg-green-50'}`}>
-                  <Text className={`text-[10px] font-bold ${product.stock <= 5 ? 'text-[#C82027]' : 'text-[#138808]'}`}>{product.stock <= 5 ? `Only ${product.stock} left` : `${product.stock} in stock`}</Text>
+              <View className="ml-2 items-end">
+                <View className={`mb-2 rounded-full px-2 py-1 ${product.stock <= 5 ? 'bg-red-50' : 'bg-green-50'}`}>
+                  <Text className={`text-[10px] font-bold ${product.stock <= 5 ? 'text-[#C82027]' : 'text-[#138808]'}`}>
+                    {product.stock <= 5 ? `Only ${product.stock} left` : `${product.stock} in stock`}
+                  </Text>
                 </View>
                 <View className="flex-row gap-2">
                   <Pressable
                     onPress={() => { setEditingProduct(product); setEditorVisible(true); }}
-                    className="h-11 items-center justify-center rounded-xl border border-slate-200 px-4">
+                    className="h-10 items-center justify-center rounded-full border border-slate-200 px-3">
                     <Text className="text-xs font-bold text-slate-700">Edit</Text>
                   </Pressable>
                   <Pressable
                     accessibilityLabel={`Delete ${product.title}`}
                     onPress={() => deleteProduct(product)}
-                    className="h-11 w-11 items-center justify-center rounded-xl border border-red-100 bg-red-50">
-                    <Ionicons name="trash-outline" size={18} color="#C82027" />
+                    className="h-10 w-10 items-center justify-center rounded-full border border-red-100 bg-red-50">
+                    <Ionicons name="trash-outline" size={17} color="#C82027" />
                   </Pressable>
                 </View>
               </View>
@@ -667,17 +669,22 @@ function AdminDashboard() {
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{ gap: 8, paddingBottom: 12 }}>
+            contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingBottom: 12 }}>
             {['All', 'Pending', 'Processing', 'Shipped', 'Delivered'].map((status) => (
               <Pressable
                 key={status}
                 onPress={() => setOrderFilter(status)}
-                className={`h-11 items-center justify-center rounded-full border px-3 ${orderFilter === status ? 'border-[#F97316] bg-[#F97316]' : 'border-slate-200 bg-white'}`}>
+                className={`h-11 items-center justify-center rounded-full border px-3 ${orderFilter === status ? 'border-[#FB7701] bg-[#FB7701]' : 'border-slate-200 bg-white'}`}>
                 <Text className={`text-xs font-bold ${orderFilter === status ? 'text-white' : 'text-slate-700'}`}>{status}</Text>
               </Pressable>
             ))}
           </ScrollView>
-          {filteredAdminOrders.map((order) => (
+          {filteredAdminOrders.length === 0 ? (
+            <View className="mt-3 min-h-40 items-center justify-center rounded-xl bg-white px-6">
+              <Ionicons name="receipt-outline" size={42} color="#94a3b8" />
+              <Text className="mt-3 text-base font-black text-slate-800">No orders yet</Text>
+            </View>
+          ) : filteredAdminOrders.map((order) => (
             <View key={order.id} className="mb-3 rounded-2xl bg-white p-4">
               <Text className="font-bold text-slate-900">
                 Order #{order.id.slice(-8)}
@@ -710,11 +717,10 @@ function AdminDashboard() {
           ))}
         </ScrollView>
       ) : (
-        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 100 }}>
-          <Text className="mb-3 text-base font-black text-slate-900">Store Control</Text>
-          <View className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+        <ScrollView contentContainerStyle={{ paddingBottom: 100 }}>
+          <Text className="mx-4 mb-3 mt-4 text-base font-black text-slate-900">Store Control</Text>
+          <View className="mx-4 overflow-hidden rounded-[14px] bg-white">
             {[
-              ['Store status', 'Accepting orders'],
               ['Free shipping threshold', 'GH₵350'],
               ['Flash deal countdown', '6 hours'],
               ['Default currency', 'GHS'],
@@ -722,24 +728,24 @@ function AdminDashboard() {
             ].map(([label, value], index) => (
               <View
                 key={label}
-                className={`min-h-[64px] flex-row items-center px-4 ${index > 0 ? 'border-t border-slate-100' : ''}`}>
-                <View className="flex-1 py-3">
-                  <Text className="font-bold text-slate-800">{label}</Text>
-                  <Text className="mt-1 text-xs text-slate-500">{value}</Text>
+                className={`min-h-[56px] flex-row items-center justify-between px-4 ${index > 0 ? 'border-t border-slate-100' : ''}`}>
+                <Text className="flex-1 pr-3 font-bold text-slate-800">{label}</Text>
+                <View className="flex-row items-center">
+                  <Text className="mr-2 text-xs font-semibold text-slate-500">{value}</Text>
+                  {label === 'Store status' ? (
+                    <View className="h-7 w-12 justify-center rounded-full bg-[#138808] px-1">
+                      <View className="h-5 w-5 self-end rounded-full bg-white" />
+                    </View>
+                  ) : (
+                    <Ionicons name="chevron-forward" size={18} color="#94a3b8" />
+                  )}
                 </View>
-                {label === 'Store status' ? (
-                  <View className="h-7 w-12 justify-center rounded-full bg-[#138808] px-1">
-                    <View className="h-5 w-5 self-end rounded-full bg-white" />
-                  </View>
-                ) : (
-                  <Ionicons name="chevron-forward" size={18} color="#94a3b8" />
-                )}
               </View>
             ))}
           </View>
           <Pressable
             onPress={() => router.push('/(tabs)')}
-            className="mt-5 h-12 items-center justify-center rounded-xl border border-orange-200 bg-[#FFF5EE]">
+            className="mx-4 mt-5 h-[50px] items-center justify-center rounded-xl border border-orange-200 bg-[#FFF5EE]">
             <Text className="font-bold text-[#FB7701]">Back to Customer View</Text>
           </Pressable>
         </ScrollView>
