@@ -879,39 +879,62 @@ function AdminDashboard() {
       <Modal
         visible={thresholdEditorVisible}
         transparent
-        animationType="fade"
+        animationType="slide"
         onRequestClose={() => setThresholdEditorVisible(false)}>
-        <View className="flex-1 items-center justify-center bg-black/40 px-5">
-          <View className="w-full rounded-2xl bg-white p-5">
-            <Text className="text-lg font-black text-slate-900">
-              Free shipping threshold
-            </Text>
-            <Text className="mt-2 text-sm text-slate-500">
-              Enter the minimum cart amount for free shipping.
-            </Text>
-            <TextInput
-              value={thresholdDraft}
-              onChangeText={setThresholdDraft}
-              keyboardType="decimal-pad"
-              placeholder="350.00"
-              className="mt-4 h-12 rounded-xl border border-slate-200 px-4 text-slate-900"
-            />
-            <View className="mt-4 flex-row gap-3">
+        <SafeAreaView edges={['bottom']} style={styles.thresholdBackdrop}>
+          <Pressable
+            accessibilityLabel="Close threshold editor"
+            onPress={() => setThresholdEditorVisible(false)}
+            style={styles.thresholdBackdropPressable}
+          />
+          <SectionCard style={styles.thresholdSheet}>
+            <View style={styles.thresholdHeader}>
+              <View style={styles.thresholdHeaderCopy}>
+                <Text style={styles.thresholdTitle}>
+                  Free shipping threshold
+                </Text>
+                <Text style={styles.thresholdSubtitle}>
+                  Set the minimum cart amount for free shipping.
+                </Text>
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Close"
+                onPress={() => setThresholdEditorVisible(false)}
+                style={styles.thresholdCloseButton}>
+                <Ionicons name="close" size={22} color="#64748B" />
+              </Pressable>
+            </View>
+
+            <Text style={styles.thresholdLabel}>Threshold amount</Text>
+            <View style={styles.thresholdInputRow}>
+              <Text style={styles.thresholdCurrency}>GH₵</Text>
+              <TextInput
+                value={thresholdDraft}
+                onChangeText={setThresholdDraft}
+                keyboardType="decimal-pad"
+                placeholder="350.00"
+                placeholderTextColor="#94A3B8"
+                style={styles.thresholdInput}
+              />
+            </View>
+
+            <View style={styles.thresholdActions}>
               <Pressable
                 onPress={() => setThresholdEditorVisible(false)}
-                className="h-12 flex-1 items-center justify-center rounded-xl border border-slate-200">
-                <Text className="font-bold text-slate-700">Cancel</Text>
+                style={styles.thresholdCancelButton}>
+                <Text style={styles.thresholdCancelText}>Cancel</Text>
               </Pressable>
               <PrimaryButton
                 label={thresholdSaving ? 'Saving...' : 'Save'}
                 disabled={thresholdSaving}
                 loading={thresholdSaving}
                 onPress={() => void saveShippingThreshold()}
-                style={{ flex: 1, height: 48 }}
+                style={{ flex: 1, height: 48, borderRadius: 12 }}
               />
             </View>
-          </View>
-        </View>
+          </SectionCard>
+        </SafeAreaView>
       </Modal>
     </SafeAreaView>
   );
@@ -964,6 +987,103 @@ export default function AdminScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#F5F6F8' },
+  thresholdBackdrop: {
+    flex: 1,
+    justifyContent: 'flex-end',
+    backgroundColor: 'rgba(15, 23, 42, 0.42)',
+  },
+  thresholdBackdropPressable: {
+    ...StyleSheet.absoluteFill,
+  },
+  thresholdSheet: {
+    zIndex: 2,
+    marginHorizontal: 12,
+    marginBottom: 12,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    backgroundColor: '#FFFFFF',
+    padding: 16,
+  },
+  thresholdHeader: {
+    minHeight: 56,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+  },
+  thresholdHeaderCopy: { flex: 1, paddingRight: 12 },
+  thresholdTitle: {
+    fontSize: 18,
+    fontWeight: '900',
+    color: '#0F172A',
+  },
+  thresholdSubtitle: {
+    marginTop: 4,
+    fontSize: 13,
+    color: '#64748B',
+  },
+  thresholdCloseButton: {
+    width: 48,
+    height: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 24,
+    backgroundColor: '#F8FAFC',
+  },
+  thresholdLabel: {
+    marginTop: 8,
+    marginBottom: 8,
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#475569',
+  },
+  thresholdInputRow: {
+    height: 52,
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    borderRadius: 12,
+    backgroundColor: '#FFFFFF',
+  },
+  thresholdCurrency: {
+    height: 52,
+    width: 64,
+    textAlign: 'center',
+    textAlignVertical: 'center',
+    borderRightWidth: 1,
+    borderRightColor: '#E5E7EB',
+    fontSize: 15,
+    fontWeight: '900',
+    color: '#FB7701',
+  },
+  thresholdInput: {
+    flex: 1,
+    height: 52,
+    paddingHorizontal: 14,
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#0F172A',
+  },
+  thresholdActions: {
+    marginTop: 16,
+    flexDirection: 'row',
+    gap: 12,
+  },
+  thresholdCancelButton: {
+    height: 48,
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    borderRadius: 12,
+    backgroundColor: '#FFFFFF',
+  },
+  thresholdCancelText: {
+    fontSize: 15,
+    fontWeight: '900',
+    color: '#475569',
+  },
   adminHeader: {
     minHeight: 72,
     flexDirection: 'row',
