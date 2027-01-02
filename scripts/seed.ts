@@ -80,7 +80,8 @@ async function seed() {
     loadEnvFile(envPath);
   }
 
-  const { adminDb } = await import('../lib/firebase-admin.js');
+  const { getAdminDb } = await import('../lib/firebase-admin.js');
+  const adminDb = getAdminDb();
   const batch = adminDb.batch();
 
   sampleProducts.forEach((product) => {

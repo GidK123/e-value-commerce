@@ -6,7 +6,7 @@ import {
   requireFirebaseUser,
 } from '../../lib/auth.js';
 import { getCouponDiscount } from '../../lib/coupons.js';
-import { adminDb } from '../../lib/firebase-admin.js';
+import { getAdminDb } from '../../lib/firebase-admin.js';
 import { isAddress } from '../../lib/orders.js';
 import {
   initializePaystackTransaction,
@@ -63,6 +63,7 @@ export default async function handler(
 
   try {
     const user = await requireFirebaseUser(request);
+    const adminDb = getAdminDb();
 
     if (!user.email) {
       throw new Error('The Firebase account has no email address.');

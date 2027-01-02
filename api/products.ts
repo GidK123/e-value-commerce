@@ -19,10 +19,17 @@ function getProductsDb() {
       'base64',
     ).toString('utf-8');
   } else {
-    privateKey = (process.env.FIREBASE_PRIVATE_KEY || '')
-      .trim()
-      .replace(/^"|"$/g, '')
-      .replace(/\\n/g, '\n');
+    if (!process.env.FIREBASE_PRIVATE_KEY) {
+      console.log('MISSING FIREBASE_PRIVATE_KEY');
+    } else {
+      let pk = process.env.FIREBASE_PRIVATE_KEY;
+      pk = pk.trim().replace(/^"|"$/g, '').replace(/\\n/g, '\n');
+      if (!pk.includes('\n') && pk.includes('\\n')) {
+        pk = pk.replace(/\\n/g, '\n');
+      }
+      console.log('PK starts:', pk.slice(0, 30), 'has newline:', pk.includes('\n'));
+      privateKey = pk;
+    }
   }
 
   console.log(

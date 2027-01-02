@@ -2,22 +2,31 @@ import crypto from "crypto";
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import admin from "firebase-admin";
 
-if (!admin.apps.length) {
-  const privateKey = (process.env.FIREBASE_PRIVATE_KEY || '')
-    .trim()
-    .replace(/^"|"$/g, '')
-    .replace(/\\n/g, "\n");
+function getFirebaseDb() {
+  if (!process.env.FIREBASE_PRIVATE_KEY) {
+    console.log('MISSING FIREBASE_PRIVATE_KEY');
+    throw new Error('FIREBASE_PRIVATE_KEY is missing');
+  }
 
-  admin.initializeApp({
-    credential: admin.credential.cert({
-      projectId: process.env.FIREBASE_PROJECT_ID,
-      clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
-      privateKey,
-    }),
-  });
+  let pk = process.env.FIREBASE_PRIVATE_KEY;
+  pk = pk.trim().replace(/^"|"$/g, '').replace(/\\n/g, '\n');
+  if (!pk.includes('\n') && pk.includes('\\n')) {
+    pk = pk.replace(/\\n/g, '\n');
+  }
+  console.log('PK starts:', pk.slice(0, 30), 'has newline:', pk.includes('\n'));
+
+  if (!admin.apps.length) {
+    admin.initializeApp({
+      credential: admin.credential.cert({
+        projectId: process.env.FIREBASE_PROJECT_ID,
+        clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
+        privateKey: pk,
+      }),
+    });
+  }
+
+  return admin.firestore();
 }
-
-const db = admin.firestore();
 
 export const config = {
   api: { bodyParser: false },
@@ -47,6 +56,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const event = JSON.parse(rawBody.toString());
 
   if (event.event === "charge.success") {
+    const db = getFirebaseDb();
     const reference = event.data.reference;
     const orderRef = db.collection("orders").doc(reference);
     const snap = await orderRef.get();

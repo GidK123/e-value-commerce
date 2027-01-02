@@ -1,7 +1,7 @@
 import type { DecodedIdToken } from 'firebase-admin/auth';
 import type { VercelRequest } from '@vercel/node';
 
-import { adminAuth } from './firebase-admin.js';
+import { getAdminAuth } from './firebase-admin.js';
 
 export class AuthenticationError extends Error {
   constructor(message: string) {
@@ -26,7 +26,7 @@ export async function requireFirebaseUser(
   }
 
   try {
-    return await adminAuth.verifyIdToken(token);
+    return await getAdminAuth().verifyIdToken(token);
   } catch {
     throw new AuthenticationError('The Firebase bearer token is invalid.');
   }

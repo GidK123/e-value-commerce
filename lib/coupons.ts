@@ -1,7 +1,7 @@
 import { Timestamp } from 'firebase-admin/firestore';
 
 import type { Coupon } from '../shared/types.js';
-import { adminDb } from './firebase-admin.js';
+import { getAdminDb } from './firebase-admin.js';
 
 type StoredCoupon = Omit<Coupon, 'expiresAt'> & {
   expiresAt: Timestamp | string | Date;
@@ -12,7 +12,7 @@ export async function getCouponDiscount(
   subtotal: number,
 ) {
   const normalizedCode = code.trim().toUpperCase();
-  const couponSnapshot = await adminDb
+  const couponSnapshot = await getAdminDb()
     .collection('coupons')
     .doc(normalizedCode)
     .get();

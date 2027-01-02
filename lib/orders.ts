@@ -6,7 +6,7 @@ import type {
   Product,
   ProductVariant,
 } from '../shared/types.js';
-import { adminDb } from './firebase-admin.js';
+import { getAdminDb } from './firebase-admin.js';
 import type { PaystackTransaction } from './paystack.js';
 
 type OrderMetadata = {
@@ -163,6 +163,8 @@ export async function createOrderFromTransaction(
   transaction: PaystackTransaction,
   expectedUserId?: string,
 ) {
+  const adminDb = getAdminDb();
+
   if (transaction.status !== 'success') {
     throw new Error('Paystack transaction was not successful.');
   }
