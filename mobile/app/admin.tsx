@@ -388,6 +388,8 @@ function AdminDashboard() {
   const [searchQuery, setSearchQuery] = useState('');
   const [productFilter, setProductFilter] = useState('All');
   const [orderFilter, setOrderFilter] = useState('All');
+  const [updatingOrderId, setUpdatingOrderId] = useState('');
+  const [statusMessage, setStatusMessage] = useState('');
 
   useEffect(
     () =>
@@ -419,45 +421,36 @@ function AdminDashboard() {
     [],
   );
 
-  useEffect(() => {
-    let cancelled = false;
-
-    async function loadOrders() {
-      try {
-        const apiUrl = process.env.EXPO_PUBLIC_API_URL;
-        if (!apiUrl) throw new Error('API configuration is incomplete.');
-        const token = await auth.currentUser?.getIdToken(true);
-        if (!token) throw new Error('Sign in again.');
-        const response = await fetch(`${apiUrl}/api/orders`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        const payload = await response.json() as { orders?: Order[]; error?: string };
-        if (!response.ok) throw new Error(payload.error || 'Orders fetch failed.');
-        if (!cancelled) {
-          const nextOrders = Array.isArray(payload.orders) ? payload.orders : [];
-          console.log('ADMIN ORDERS got:', nextOrders.length);
-          setOrders(nextOrders);
-          setOrdersLoaded(true);
-          setError('');
-        }
-      } catch (ordersError) {
-        if (!cancelled) {
-          const message =
-            ordersError instanceof Error
-              ? ordersError.message
-              : 'Orders fetch failed.';
-          console.error('ADMIN ORDERS fetch failed:', message);
-          setOrders([]);
-          setOrdersLoaded(false);
-          setError(message);
-        }
-      }
+  async function loadOrders() {
+    try {
+      const apiUrl = process.env.EXPO_PUBLIC_API_URL;
+      if (!apiUrl) throw new Error('API configuration is incomplete.');
+      const token = await auth.currentUser?.getIdToken(true);
+      if (!token) throw new Error('Sign in again.');
+      const response = await fetch(`${apiUrl}/api/orders`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const payload = await response.json() as { orders?: Order[]; error?: string };
+      if (!response.ok) throw new Error(payload.error || 'Orders fetch failed.');
+      const nextOrders = Array.isArray(payload.orders) ? payload.orders : [];
+      console.log('ADMIN ORDERS got:', nextOrders.length);
+      setOrders(nextOrders);
+      setOrdersLoaded(true);
+      setError('');
+    } catch (ordersError) {
+      const message =
+        ordersError instanceof Error
+          ? ordersError.message
+          : 'Orders fetch failed.';
+      console.error('ADMIN ORDERS fetch failed:', message);
+      setOrders([]);
+      setOrdersLoaded(false);
+      setError(message);
     }
+  }
 
+  useEffect(() => {
     void loadOrders();
-    return () => {
-      cancelled = true;
-    };
   }, []);
 
   async function deleteProduct(product: Product) {
@@ -486,14 +479,34 @@ function AdminDashboard() {
   }
 
   async function updateStatus(order: Order, status: OrderStatus) {
+    setUpdatingOrderId(order.id);
+    setStatusMessage('');
     try {
-      await updateDoc(doc(db, 'orders', order.id), { status });
+      const apiUrl = process.env.EXPO_PUBLIC_API_URL;
+      if (!apiUrl) throw new Error('API configuration is incomplete.');
+      const token = await auth.currentUser?.getIdToken(true);
+      if (!token) throw new Error('Sign in again.');
+      const response = await fetch(`${apiUrl}/api/orders`, {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ orderId: order.id, status }),
+      });
+      const payload = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(payload.error || 'Order status update failed.');
+      await loadOrders();
+      setStatusMessage(`Status changed to ${status}`);
+      Alert.alert('Status updated', `Order moved to ${status}.`);
     } catch (statusError: unknown) {
       setError(
         statusError instanceof Error
           ? statusError.message
           : 'Order status update failed.',
       );
+    } finally {
+      setUpdatingOrderId('');
     }
   }
 
@@ -696,21 +709,30 @@ function AdminDashboard() {
             </View>
           ) : filteredAdminOrders.map((order) => (
             <View key={order.id} className="mb-3 rounded-2xl bg-white p-4">
+              {statusMessage.length > 0 ? (
+                <Text className="mb-2 text-xs font-bold text-[#138808]">
+                  {statusMessage}
+                </Text>
+              ) : null}
               <Text className="font-bold text-slate-900">
                 Order #{order.id.slice(-8)}
               </Text>
               <Text className="mt-1 text-sm text-slate-500">
                 {order.items.length} items · GH₵{order.total.toFixed(2)}
               </Text>
-              <View className="mt-3 flex-row flex-wrap gap-2">
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ gap: 8, paddingVertical: 4 }}>
                 {ORDER_STATUSES.map((status) => (
                   <Pressable
                     key={status}
+                    disabled={updatingOrderId === order.id}
                     onPress={() => updateStatus(order, status)}
-                    className={`rounded-lg px-3 py-2 ${
+                    className={`h-10 items-center justify-center rounded-full border px-3 ${
                       order.status === status
-                        ? 'bg-rose-600'
-                        : 'bg-slate-100'
+                        ? 'border-[#FB7701] bg-[#FB7701]'
+                        : 'border-slate-200 bg-white'
                     }`}>
                     <Text
                       className={`text-xs font-bold ${
@@ -722,7 +744,7 @@ function AdminDashboard() {
                     </Text>
                   </Pressable>
                 ))}
-              </View>
+              </ScrollView>
             </View>
           ))}
         </ScrollView>
