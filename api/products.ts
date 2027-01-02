@@ -19,17 +19,10 @@ function getProductsDb() {
       'base64',
     ).toString('utf-8');
   } else {
-    let k = (process.env.FIREBASE_PRIVATE_KEY || '').trim();
-    if (
-      (k.startsWith('"') && k.endsWith('"')) ||
-      (k.startsWith("'") && k.endsWith("'"))
-    ) {
-      k = k.slice(1, -1);
-    }
-    if (k.includes('\\n')) {
-      k = k.replace(/\\n/g, '\n');
-    }
-    privateKey = k;
+    privateKey = (process.env.FIREBASE_PRIVATE_KEY || '')
+      .trim()
+      .replace(/^"|"$/g, '')
+      .replace(/\\n/g, '\n');
   }
 
   console.log(
