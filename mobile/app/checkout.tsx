@@ -105,8 +105,9 @@ function CheckoutContent() {
     }
     setLoading(true);
     try {
-      const token = await auth.currentUser?.getIdToken(true);
-      if (!token) throw new Error('Sign in again before checkout.');
+      if (!auth.currentUser) throw new Error('Sign in again before checkout.');
+      const token = await auth.currentUser.getIdToken(true);
+      console.log('PAY TOKEN uid:', auth.currentUser.uid, 'len:', token.length);
       const response = await fetch(`${apiUrl}/api/payments/initialize`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
@@ -146,8 +147,10 @@ function CheckoutContent() {
     setError('');
     try {
       const apiUrl = process.env.EXPO_PUBLIC_API_URL;
-      const token = await auth.currentUser?.getIdToken(true);
-      if (!apiUrl || !token) throw new Error('Payment verification configuration is incomplete.');
+      if (!apiUrl) throw new Error('Payment verification configuration is incomplete.');
+      if (!auth.currentUser) throw new Error('Sign in again before checkout.');
+      const token = await auth.currentUser.getIdToken(true);
+      console.log('PAY TOKEN uid:', auth.currentUser.uid, 'len:', token.length);
       const response = await fetch(`${apiUrl}/api/payments/verify`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },

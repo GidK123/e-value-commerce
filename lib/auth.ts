@@ -26,8 +26,35 @@ export async function requireFirebaseUser(
   }
 
   try {
+    const payloadPart = token.split('.')[1];
+    if (payloadPart) {
+      const payload = JSON.parse(
+        Buffer.from(payloadPart, 'base64').toString('utf8'),
+      ) as { aud?: string; uid?: string; sub?: string; exp?: number };
+      const backendProjectId = process.env.FIREBASE_PROJECT_ID;
+      console.log(
+        'PAY TOKEN aud:',
+        payload.aud,
+        'uid:',
+        payload.uid ?? payload.sub,
+        'exp:',
+        payload.exp,
+        'backend project:',
+        backendProjectId,
+        'project mismatch:',
+        payload.aud !== backendProjectId,
+      );
+      if (payload.aud !== backendProjectId) {
+        throw new AuthenticationError(
+          'Firebase project mismatch between the app and backend.',
+        );
+      }
+    }
     return await getAdminAuth().verifyIdToken(token);
-  } catch {
+  } catch (error: unknown) {
+    if (error instanceof AuthenticationError) {
+      throw error;
+    }
     throw new AuthenticationError('The Firebase bearer token is invalid.');
   }
 }

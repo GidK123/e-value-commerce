@@ -2,6 +2,8 @@ import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 
+console.log('BACKEND FIREBASE_PROJECT_ID:', process.env.FIREBASE_PROJECT_ID);
+
 function normalizePrivateKey(): string {
   if (!process.env.FIREBASE_PRIVATE_KEY) {
     console.log('MISSING FIREBASE_PRIVATE_KEY');
