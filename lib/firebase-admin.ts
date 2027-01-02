@@ -10,12 +10,26 @@ function normalizePrivateKey(): string {
     return '';
   }
 
-  let pk = process.env.FIREBASE_PRIVATE_KEY;
-  pk = pk.trim().replace(/^"|"$/g, '').replace(/\\n/g, '\n');
-  if (!pk.includes('\n') && pk.includes('\\n')) {
-    pk = pk.replace(/\\n/g, '\n');
+  const pkRaw = process.env.FIREBASE_PRIVATE_KEY
+    .trim()
+    .replace(/^"|"$/g, '');
+  let pk: string;
+
+  if (
+    pkRaw.startsWith('LS0t') ||
+    (/^[A-Za-z0-9+/=]+$/.test(pkRaw) && !pkRaw.includes('-----'))
+  ) {
+    pk = Buffer.from(pkRaw, 'base64').toString('utf-8');
+  } else {
+    pk = pkRaw.replace(/\\n/g, '\n');
   }
-  console.log('PK starts:', pk.slice(0, 30), 'has newline:', pk.includes('\n'));
+
+  console.log(
+    'PK decoded, has newline:',
+    pk.includes('\n'),
+    'starts:',
+    pk.slice(0, 27),
+  );
   return pk;
 }
 
